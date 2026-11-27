@@ -1,0 +1,21 @@
+{
+  "include": ["apps/api"],
+  "exclude": [
+    "**/node_modules",
+    "**/__pycache__",
+    "**/.venv",
+    "**/*.egg-info",
+    "apps/web"
+  ],
+  "venvPath": "apps/api",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "extraPaths": ["apps/api"],
+  "useLibraryCodeForTypes": true,
+  "executionEnvironments": [
+    {
+      "root": "apps/api",
+      "extraPaths": ["apps/api"]
+    }
+  ]
+}
