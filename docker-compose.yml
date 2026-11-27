@@ -1,0 +1,10 @@
+name: stormproof
+
+services:
+  lean:
+    build:
+      context: .
+      dockerfile: docker/lean/Dockerfile
+    image: stormproof-lean
+    init: true
+    working_dir: /opt/stormproof

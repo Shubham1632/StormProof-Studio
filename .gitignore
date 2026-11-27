@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.lake/
+var/runs/
+
+apps/web/node_modules/
+apps/web/dist/

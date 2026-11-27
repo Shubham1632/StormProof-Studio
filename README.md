@@ -1,0 +1,54 @@
+# StormProof
+
+Local template for the StormProof thesis. This pass wires one setup check: a fixed spout-to-bolt graph is sent to the API, compiled to a trivial Lean file, and checked in Docker. The generated file is written to a temporary directory and deleted after the check.
+
+## Layout
+
+- `apps/web` — TypeScript Vite app, managed with pnpm
+- `apps/api` — Python FastAPI app (`routes`, `schemas`, `compiler`, `lean_runner`)
+- `lean/StormProof` — Storm library source. The Docker image builds it. Generated files are never written here.
+
+The web app uses TypeScript 5.9 because `openapi-typescript` peers on TypeScript 5. `pnpm gen:api` reads the FastAPI OpenAPI schema and writes `apps/web/src/api/schema.ts`. That file is the frontend contract. Do not edit it by hand.
+
+## Prerequisites
+
+- Node.js and pnpm 11
+- Python 3.11+
+- Docker Desktop, running
+
+## API
+
+```bash
+cd apps/api
+python -m venv .venv
+.venv/Scripts/python -m pip install -e .
+.venv/Scripts/python -m unittest tests.test_compiler
+.venv/Scripts/uvicorn stormproof.main:app --reload --port 8000
+```
+
+On macOS or Linux, the venv interpreter is `.venv/bin/python`.
+
+## Lean image
+
+From the repository root, with Docker Desktop running:
+
+```bash
+docker compose build
+```
+
+The first build downloads the pinned Lean toolchain (`leanprover/lean4:v4.36.0`) and builds the library into the image. A check mounts its temporary directory at `/opt/stormproof/checkrun` inside the container, because this Lean release only checks files inside the package root. `docker compose run --rm` deletes that container, and the API deletes the temporary directory. The library source in git is not modified.
+
+## Web
+
+```bash
+cd apps/web
+pnpm install
+pnpm gen:api
+pnpm dev
+```
+
+Open http://localhost:5173 and click **Check pipeline**. The API base URL defaults to `http://localhost:8000`. Override it with `VITE_API_URL`.
+
+## What is left for later
+
+Editing the graph, topology constraints, a larger compiler IR, the Storm semantics, Ollama, and the proof-repair loop. `apps/api/stormproof/llm.py` raises `NotImplementedError`. `Semantics.lean` and `Safety.lean` are module headers and are not imported by the setup check.
