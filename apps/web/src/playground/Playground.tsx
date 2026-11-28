@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type DragEvent, type ReactNode } from 'react'
-import { addEdge, Background, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
+import { addEdge, Background, MiniMap, Panel, ReactFlow, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
 import type { PlaygroundEdge, PlaygroundGraph, PlaygroundNode } from './types'
 import { defaultNodeNumbers, validateIdentifiers } from './document'
 import { loadGraph, saveGraph } from './storage'
@@ -27,6 +27,7 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string>()
   const [selectedEdgeId, setSelectedEdgeId] = useState<string>()
   const [flow, setFlow] = useState<ReactFlowInstance<PlaygroundNode, PlaygroundEdge> | null>(null)
+  const [interactive, setInteractive] = useState(true)
 
   useEffect(() => {
     const graph = { nodes, edges }
@@ -107,6 +108,9 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
+          nodesDraggable={interactive}
+          nodesConnectable={interactive}
+          elementsSelectable={interactive}
           onConnect={handleConnect}
           isValidConnection={isValidConnection}
           onSelectionChange={handleSelectionChange}
@@ -115,7 +119,20 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
           proOptions={{ hideAttribution: false }}
         >
           <Background color="#d6d0c7" gap={22} />
-          <Controls />
+          <Panel position="bottom-left" className="canvas-controls">
+            <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => void flow?.zoomIn()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M10.5 7v7m-3.5-3.5h7M15.5 15.5 21 21" /></svg>
+            </button>
+            <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => void flow?.zoomOut()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M7 10.5h7m1.5 5 5.5 5.5" /></svg>
+            </button>
+            <button type="button" aria-label="Fit topology to view" title="Fit topology to view" onClick={() => void flow?.fitView()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg>
+            </button>
+            <button type="button" aria-label={interactive ? 'Lock canvas interactions' : 'Unlock canvas interactions'} title={interactive ? 'Lock canvas interactions' : 'Unlock canvas interactions'} aria-pressed={!interactive} onClick={() => setInteractive((current) => !current)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d={interactive ? 'M8 10V7a4 4 0 0 1 8 0v3' : 'M8 10V7a4 4 0 0 1 7-2'} /></svg>
+            </button>
+          </Panel>
           <MiniMap nodeColor={(node) => node.type === 'spout' ? '#a7c6ad' : '#d9b89a'} />
         </ReactFlow>
       </section>

@@ -61,8 +61,12 @@ pre { margin: 0; padding: 11px; overflow: auto; border-radius: 8px; background: 
 .graph-node.selected { border-color: #8b6744; box-shadow: 0 0 0 3px #b9946a55, 0 7px 20px #40382b19; }
 .react-flow__handle { width: 9px; height: 9px; background: #806d59; border: 2px solid #fffdf9; }
 .react-flow__edge-path { stroke: #887765; stroke-width: 2; }
-.react-flow__controls button { color: #443c32; background: #fffdf9; border-bottom: 1px solid #e1dbd1; }
-.react-flow__controls button:hover { background: #f0ebe3; }
+.canvas-controls { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #d8d0c5; border-radius: 9px; background: #fffdf9; box-shadow: 0 3px 10px #29251f1c; }
+.canvas-controls button { width: 34px; height: 34px; display: grid; place-items: center; padding: 7px; border: 0; border-bottom: 1px solid #e1dbd1; border-radius: 0; background: #fffdf9; color: #443c32; }
+.canvas-controls button:last-child { border-bottom: 0; }
+.canvas-controls button:hover { background: #f0ebe3; color: #29251f; }
+.canvas-controls button[aria-pressed='true'] { background: #e9e2d8; }
+.canvas-controls svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 900px) {
   .playground-layout { height: auto; min-height: 0; grid-template-columns: 1fr; }
