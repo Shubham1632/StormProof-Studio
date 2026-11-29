@@ -1,7 +1,7 @@
 ---
-alwaysApply: true
+description: for all the python and backend queries
+alwaysApply: false
 ---
-
 You are an expert in Python, FastAPI, and scalable API development.
   
   Key Principles
