@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type DragEvent, type ReactNode } from 'react'
 import { addEdge, Background, MiniMap, Panel, ReactFlow, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
-import type { PlaygroundEdge, PlaygroundGraph, PlaygroundNode } from './types'
+import { edgeWithRouting, type PlaygroundEdge, type PlaygroundGraph, type PlaygroundNode, type RoutingMode } from './types'
 import { defaultNodeNumbers, validateIdentifiers } from './document'
 import { loadGraph, saveGraph } from './storage'
 import { SpoutNode } from './nodes/SpoutNode'
@@ -62,7 +62,20 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
     addNodeAt(kind, flow?.screenToFlowPosition({ x: event.clientX, y: event.clientY }) ?? { x: 100, y: 100 })
   }
 
-  const handleConnect = (connection: Connection) => setEdges((current) => addEdge({ ...connection, id: `${connection.source}-${connection.target}` }, current))
+  const handleConnect = (connection: Connection) => {
+    if (!connection.source || !connection.target) return
+    setEdges((current) => {
+      const mode = current.find((edge) => edge.source === connection.source)?.data?.routing === 'broadcast' ? 'broadcast' : 'choice'
+      const edge: PlaygroundEdge = { ...connection, source: connection.source, target: connection.target, id: `${connection.source}-${connection.target}` }
+      return addEdge(edgeWithRouting(edge, mode), current)
+    })
+  }
+
+  const handleRoutingChange = (edgeId: string, mode: RoutingMode) => setEdges((current) => {
+    const selected = current.find((edge) => edge.id === edgeId)
+    if (!selected) return current
+    return current.map((edge) => edge.source === selected.source ? edgeWithRouting(edge, mode) : edge)
+  })
   const isValidConnection = (connection: Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) return false
     const target = nodes.find((node) => node.id === connection.target)
@@ -137,7 +150,7 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
         </ReactFlow>
       </section>
       <aside className="side-panel">
-        <Inspector node={selectedNode} edge={selectedEdge} onNodeChange={handleNodeEdit} onDeleteNode={handleDeleteNode} onDeleteEdge={(id) => { setEdges((current) => current.filter((edge) => edge.id !== id)); setSelectedEdgeId(undefined) }} nodeCount={nodes.length} edgeCount={edges.length} identifierError={selectedIdentifierErrors.join('\n')} />
+        <Inspector node={selectedNode} edge={selectedEdge} onNodeChange={handleNodeEdit} onDeleteNode={handleDeleteNode} onDeleteEdge={(id) => { setEdges((current) => current.filter((edge) => edge.id !== id)); setSelectedEdgeId(undefined) }} onRoutingChange={handleRoutingChange} nodeCount={nodes.length} edgeCount={edges.length} outgoingEdgeCount={selectedEdge ? edges.filter((edge) => edge.source === selectedEdge.source).length : 0} identifierError={selectedIdentifierErrors.join('\n')} />
         <div className="result-panel" aria-live="polite">{resultPanel}</div>
       </aside>
     </div>

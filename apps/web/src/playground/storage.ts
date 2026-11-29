@@ -1,5 +1,5 @@
 import { seedGraph } from './document'
-import type { PlaygroundGraph } from './types'
+import { normalizeOutgoingRouting, type PlaygroundGraph } from './types'
 
 const storageKey = 'stormproof.playground.v1'
 
@@ -17,7 +17,7 @@ export const loadGraph = (): PlaygroundGraph => {
     })) return seedGraph
     const nodeIds = new Set(graph.nodes.map((node) => node.id))
     if (graph.edges.some((edge) => !edge || typeof edge.id !== 'string' || typeof edge.source !== 'string' || typeof edge.target !== 'string' || !nodeIds.has(edge.source) || !nodeIds.has(edge.target))) return seedGraph
-    return graph
+    return { ...graph, edges: normalizeOutgoingRouting(graph.edges) }
   } catch {
     return seedGraph
   }

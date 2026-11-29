@@ -13,7 +13,7 @@ export const seedGraph: PlaygroundGraph = {
     { id: 'sentences', type: 'spout', position: { x: 40, y: 120 }, data: { kind: 'spout', intervalMs: 100 } },
     { id: 'split', type: 'bolt', position: { x: 340, y: 120 }, data: { kind: 'bolt', processingTimeMs: 50, threads: 1, queueCapacity: 10 } },
   ],
-  edges: [{ id: 'sentences-split', source: 'sentences', target: 'split' }],
+  edges: [{ id: 'sentences-split', source: 'sentences', target: 'split', data: { routing: 'choice' }, label: 'choice' }],
 }
 
 const leanKeywords = new Set([

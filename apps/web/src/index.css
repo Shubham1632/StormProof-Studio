@@ -41,7 +41,7 @@ main { flex: 1; min-height: 0; }
 .side-panel { border-left: 1px solid #e1dbd1; }
 .inspector { padding-bottom: 20px; border-bottom: 1px solid #e1dbd1; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-top: 13px; color: #62594e; font-size: 12px; }
-.field input { width: 100%; border: 1px solid #d8d0c5; border-radius: 7px; padding: 9px 10px; background: #fffdf9; color: #29251f; font-size: 14px; }
+.field input, .field select { width: 100%; border: 1px solid #d8d0c5; border-radius: 7px; padding: 9px 10px; background: #fffdf9; color: #29251f; font-size: 14px; }
 .field-error { margin-top: 7px; }
 .danger-button { margin-top: 16px; padding: 8px 12px; background: #f4e5e0; color: #8c3428; font-size: 13px; }
 .danger-button:hover { background: #edd4ce; }
