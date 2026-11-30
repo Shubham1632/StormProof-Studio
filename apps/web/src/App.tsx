@@ -1,18 +1,25 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { components } from './api/schema'
 import { toTopologyDocument, validateIdentifiers } from './playground/document'
 import { Playground } from './playground/Playground'
+import { CompileDialog } from './playground/compile-dialog'
 import type { PlaygroundGraph } from './playground/types'
 
 const apiBase = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
-type CheckResponse = components['schemas']['CheckResponse']
+type CompileResponse = components['schemas']['CompileResponse']
 
 const rejectionMessage = (body: unknown): string => {
   if (typeof body !== 'object' || body === null || !('detail' in body)) return 'The topology was rejected.'
   const detail = (body as { detail: unknown }).detail
   if (typeof detail === 'string' && detail) return detail
   if (Array.isArray(detail)) {
-    const messages = detail.flatMap((item) => typeof item === 'object' && item !== null && 'msg' in item ? [String((item as { msg: unknown }).msg)] : [])
+    const messages = detail.flatMap((item) => {
+      if (typeof item !== 'object' || item === null || !('msg' in item)) return []
+      const record = item as { msg: unknown, loc?: unknown }
+      const loc = Array.isArray(record.loc) ? record.loc.filter((part) => part !== 'body').map(String).join('.') : ''
+      const msg = String(record.msg)
+      return [loc ? `${loc}: ${msg}` : msg]
+    })
     if (messages.length > 0) return messages.join('\n')
   }
   return 'The topology was rejected.'
@@ -20,39 +27,57 @@ const rejectionMessage = (body: unknown): string => {
 
 export default function App() {
   const [graph, setGraph] = useState<PlaygroundGraph>()
-  const [result, setResult] = useState<CheckResponse | null>(null)
+  const [leanSource, setLeanSource] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const compileButtonRef = useRef<HTMLButtonElement>(null)
   const handleGraphChange = useCallback((nextGraph: PlaygroundGraph) => setGraph(nextGraph), [])
 
-  const handleCheck = async () => {
+  const handleCompile = async () => {
     if (!graph) return
     const identifierErrors = validateIdentifiers(graph)
     if (identifierErrors.length > 0) {
       setError(identifierErrors.join('\n'))
-      setResult(null)
+      setLeanSource(null)
+      setDialogOpen(true)
       return
     }
     setRunning(true)
     setError(null)
-    setResult(null)
+    setLeanSource(null)
     try {
-      const response = await fetch(`${apiBase}/check`, {
+      const url = `${apiBase}/compile`
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toTopologyDocument(graph)),
       })
+      const rawBody = await response.text()
+      let parsed: unknown = null
+      try {
+        parsed = rawBody ? JSON.parse(rawBody) : null
+      } catch {
+        parsed = null
+      }
       if (response.status === 422) {
-        setError(rejectionMessage(await response.json()))
+        setError(rejectionMessage(parsed))
+        setDialogOpen(true)
         return
       }
       if (!response.ok) {
-        setError(`The API returned status ${response.status}.`)
+        const cause = rejectionMessage(parsed)
+        const detail = cause === 'The topology was rejected.' ? rawBody.trim() : cause
+        setError(detail ? `The API returned status ${response.status}.\n${detail}` : `The API returned status ${response.status}.`)
+        setDialogOpen(true)
         return
       }
-      setResult((await response.json()) as CheckResponse)
+      const result = parsed as CompileResponse
+      setLeanSource(result.lean_source)
+      setDialogOpen(true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not reach the API.')
+      setDialogOpen(true)
     } finally {
       setRunning(false)
     }
@@ -69,20 +94,22 @@ export default function App() {
         <div><p className="eyebrow">StormProof · topology lab</p><h1>Topology playground</h1></div>
         <div className="topbar-actions">
           <button className="reset-button" type="button" onClick={handleReset}>Reset</button>
-          <button type="button" onClick={() => void handleCheck()} disabled={running || !graph || graph.nodes.length === 0}>{running ? 'Checking…' : 'Check pipeline'}</button>
+          <button ref={compileButtonRef} type="button" onClick={() => void handleCompile()} disabled={running || !graph || graph.nodes.length === 0}>{running ? 'Compiling…' : 'Compile'}</button>
         </div>
       </header>
       <main>
-        <Playground onGraphChange={handleGraphChange} resultPanel={<>
-          <h2>Pipeline check</h2>
-          {error ? <p className="error">{error}</p> : null}
-          {result ? <>
-            <p className={result.ok ? 'ok' : 'error'}>{result.ok ? 'Lean accepted the file.' : 'Lean rejected the file.'}</p>
-            <h3>Generated Lean</h3><pre>{result.lean_source}</pre>
-            <h3>Lean output</h3><pre>{result.output || '(no output)'}</pre>
-          </> : <p className="hint">Check the current graph. The compiler records emission intervals, processing times, threads, queue capacities, and routing.</p>}
-        </>} />
+        <Playground onGraphChange={handleGraphChange} />
       </main>
+      <CompileDialog
+        open={dialogOpen}
+        error={error}
+        leanSource={leanSource}
+        onClose={() => setDialogOpen(false)}
+        onClosed={() => {
+          setDialogOpen(false)
+          compileButtonRef.current?.focus()
+        }}
+      />
     </div>
   )
 }

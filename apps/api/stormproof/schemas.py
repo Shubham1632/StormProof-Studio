@@ -44,3 +44,9 @@ class CheckResponse(BaseModel):
     ok: bool
     lean_source: str
     output: str
+
+
+class CompileResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lean_source: str

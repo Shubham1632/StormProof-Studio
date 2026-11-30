@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DragEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type DragEvent } from 'react'
 import { addEdge, Background, MiniMap, Panel, ReactFlow, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
 import { edgeWithRouting, type PlaygroundEdge, type PlaygroundGraph, type PlaygroundNode, type RoutingMode } from './types'
 import { defaultNodeNumbers, validateIdentifiers } from './document'
@@ -18,10 +18,9 @@ const createId = (kind: 'spout' | 'bolt', nodes: PlaygroundNode[]) => {
 
 interface PlaygroundProps {
   onGraphChange: (graph: PlaygroundGraph) => void
-  resultPanel: ReactNode
 }
 
-export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
+export const Playground = ({ onGraphChange }: PlaygroundProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState<PlaygroundNode>(loadGraph().nodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState<PlaygroundEdge>(loadGraph().edges)
   const [selectedNodeId, setSelectedNodeId] = useState<string>()
@@ -151,7 +150,6 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
       </section>
       <aside className="side-panel">
         <Inspector node={selectedNode} edge={selectedEdge} onNodeChange={handleNodeEdit} onDeleteNode={handleDeleteNode} onDeleteEdge={(id) => { setEdges((current) => current.filter((edge) => edge.id !== id)); setSelectedEdgeId(undefined) }} onRoutingChange={handleRoutingChange} nodeCount={nodes.length} edgeCount={edges.length} outgoingEdgeCount={selectedEdge ? edges.filter((edge) => edge.source === selectedEdge.source).length : 0} identifierError={selectedIdentifierErrors.join('\n')} />
-        <div className="result-panel" aria-live="polite">{resultPanel}</div>
       </aside>
     </div>
   )

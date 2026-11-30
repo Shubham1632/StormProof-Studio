@@ -28,7 +28,7 @@ main { flex: 1; min-height: 0; }
 .playground-layout { display: grid; grid-template-columns: 190px minmax(300px, 1fr) 330px; height: calc(100vh - 71px); min-height: 480px; }
 .palette, .side-panel { padding: 20px 16px; overflow-y: auto; background: #faf8f4; }
 .palette { border-right: 1px solid #e1dbd1; }
-.palette h2, .inspector h2, .result-panel h2 { font-size: 15px; margin-bottom: 7px; }
+.palette h2, .inspector h2 { font-size: 15px; margin-bottom: 7px; }
 .palette > p, .hint { color: #766e64; line-height: 1.5; font-size: 13px; }
 .palette > p { margin-bottom: 18px; }
 .palette-card { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; margin-bottom: 9px; border: 1px solid #ddd5c9; color: #302a23; text-align: left; cursor: grab; }
@@ -46,12 +46,19 @@ main { flex: 1; min-height: 0; }
 .danger-button { margin-top: 16px; padding: 8px 12px; background: #f4e5e0; color: #8c3428; font-size: 13px; }
 .danger-button:hover { background: #edd4ce; }
 .summary-line { margin: 10px 0; color: #50483f; font-size: 14px; }
-.result-panel { padding-top: 18px; }
-.result-panel h3 { margin: 15px 0 7px; font-size: 13px; }
-.ok, .error, .hint { margin-bottom: 0; line-height: 1.5; }
-.ok { color: #24643a; }
+.error, .hint { margin-bottom: 0; line-height: 1.5; }
 .error { color: #9b3025; white-space: pre-wrap; font-size: 13px; }
 pre { margin: 0; padding: 11px; overflow: auto; border-radius: 8px; background: #29251f; color: #f5f1ea; font-family: Consolas, 'Courier New', monospace; font-size: 11px; line-height: 1.45; white-space: pre-wrap; }
+.compile-dialog { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: min(80vh, 760px); padding: 0; border: 1px solid #d8d0c5; border-radius: 14px; background: #faf8f4; color: #29251f; box-shadow: 0 24px 80px #29251f40; }
+.compile-dialog::backdrop { background: #29251f80; backdrop-filter: blur(2px); }
+.compile-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid #e1dbd1; background: #fffdf9; }
+.compile-dialog-header h2 { font-size: 17px; }
+.compile-dialog-close { width: 34px; height: 34px; padding: 0; background: transparent; color: #574e44; font-size: 23px; line-height: 1; }
+.compile-dialog-close:hover { background: #f1ece4; }
+.compile-dialog > pre, .compile-dialog-error { margin: 18px 20px; max-height: calc(80vh - 150px); overflow: auto; }
+.compile-dialog > pre { white-space: pre; }
+.compile-dialog-error { font-size: 14px; }
+.compile-dialog-footer { display: flex; justify-content: flex-end; padding: 0 20px 18px; }
 .graph-node { position: relative; min-width: 160px; display: flex; flex-direction: column; gap: 6px; padding: 12px 15px; border: 1px solid #cfc6b9; border-radius: 12px; color: #39332b; box-shadow: 0 5px 16px #40382b12; font-size: 12px; }
 .graph-node strong { font-size: 14px; }
 .graph-node span { color: #6e655a; }
