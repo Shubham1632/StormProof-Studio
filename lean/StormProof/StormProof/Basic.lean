@@ -1,8 +1,27 @@
 namespace StormProof
 
-/-- A two-node topology used by the setup check. -/
+inductive Routing where
+  | choice
+  | broadcast
+
+structure Spout where
+  id : String
+  interval : Nat
+
+structure Bolt where
+  id : String
+  processingTime : Nat
+  threads : Nat
+  queueCapacity : Nat
+
+structure Bundle where
+  source : String
+  mode : Routing
+  targets : List String
+
 structure Topology where
-  spout : String
-  bolt : String
+  spouts : List Spout
+  bolts : List Bolt
+  routing : List Bundle
 
 end StormProof

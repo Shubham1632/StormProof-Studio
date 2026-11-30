@@ -25,6 +25,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BoltSpec */
+        BoltSpec: {
+            /** Id */
+            id: string;
+            /** Processing Time Ms */
+            processing_time_ms: number;
+            /** Threads */
+            threads: number;
+            /** Queue Capacity */
+            queue_capacity: number;
+        };
         /** CheckResponse */
         CheckResponse: {
             /** Ok */
@@ -34,36 +45,43 @@ export interface components {
             /** Output */
             output: string;
         };
-        /** EdgeRef */
-        EdgeRef: {
+        /** EdgeSpec */
+        EdgeSpec: {
             /** Id */
             id: string;
             /** Source */
             source: string;
             /** Target */
             target: string;
+            /**
+             * Routing
+             * @enum {string}
+             */
+            routing: "choice" | "broadcast";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** NodeRef */
-        NodeRef: {
+        /** SpoutSpec */
+        SpoutSpec: {
             /** Id */
             id: string;
+            /** Interval Ms */
+            interval_ms: number;
         };
         /**
          * TopologyDocument
-         * @description HTTP body for the setup check. Pydantic is the API contract.
+         * @description HTTP body for the topology check. Pydantic is the API contract.
          */
         TopologyDocument: {
             /** Spouts */
-            spouts: components["schemas"]["NodeRef"][];
+            spouts: components["schemas"]["SpoutSpec"][];
             /** Bolts */
-            bolts: components["schemas"]["NodeRef"][];
+            bolts: components["schemas"]["BoltSpec"][];
             /** Edges */
-            edges: components["schemas"]["EdgeRef"][];
+            edges: components["schemas"]["EdgeSpec"][];
         };
         /** ValidationError */
         ValidationError: {

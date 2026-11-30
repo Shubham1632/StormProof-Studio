@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { components } from './api/schema'
-import { hasSupportedCheckShape, toTopologyDocument, validateIdentifiers } from './playground/document'
+import { toTopologyDocument, validateIdentifiers } from './playground/document'
 import { Playground } from './playground/Playground'
 import type { PlaygroundGraph } from './playground/types'
 
@@ -30,11 +30,6 @@ export default function App() {
     const identifierErrors = validateIdentifiers(graph)
     if (identifierErrors.length > 0) {
       setError(identifierErrors.join('\n'))
-      setResult(null)
-      return
-    }
-    if (!hasSupportedCheckShape(graph)) {
-      setError('The setup check currently accepts one spout, one bolt, and one spout-to-bolt connection.')
       setResult(null)
       return
     }
@@ -85,7 +80,7 @@ export default function App() {
             <p className={result.ok ? 'ok' : 'error'}>{result.ok ? 'Lean accepted the file.' : 'Lean rejected the file.'}</p>
             <h3>Generated Lean</h3><pre>{result.lean_source}</pre>
             <h3>Lean output</h3><pre>{result.output || '(no output)'}</pre>
-          </> : <p className="hint">Check the current graph with the setup API. Node timing and queue settings are saved locally.</p>}
+          </> : <p className="hint">Check the current graph. The compiler records emission intervals, processing times, threads, queue capacities, and routing.</p>}
         </>} />
       </main>
     </div>

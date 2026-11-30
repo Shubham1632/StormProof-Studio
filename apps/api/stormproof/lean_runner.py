@@ -10,7 +10,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from stormproof.compiler import TopologyIR, emit
+from stormproof.compiler import compile as compile_topology
 from stormproof.schemas import CheckResponse, TopologyDocument
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -18,28 +18,6 @@ CHECK_TIMEOUT_SECONDS = 120
 # Lean 4.36 checks a file only when it sits inside the package root.
 # The mount lives for one container and is deleted with `--rm`.
 CHECK_MOUNT = "/opt/stormproof/checkrun"
-
-
-class TopologyShapeError(ValueError):
-    """The document is not the single spout-bolt edge this check accepts."""
-
-
-def to_ir(document: TopologyDocument) -> TopologyIR:
-    if len(document.spouts) != 1 or len(document.bolts) != 1 or len(document.edges) != 1:
-        raise TopologyShapeError("the setup check expects one spout, one bolt, and one edge")
-
-    spout_id = document.spouts[0].id
-    bolt_id = document.bolts[0].id
-    edge = document.edges[0]
-    if edge.source != spout_id or edge.target != bolt_id:
-        raise TopologyShapeError("the edge must run from the spout to the bolt")
-
-    return TopologyIR(
-        spout_id=spout_id,
-        bolt_id=bolt_id,
-        edge_source=edge.source,
-        edge_target=edge.target,
-    )
 
 
 def _docker_mount(path: Path) -> str:
@@ -114,6 +92,6 @@ def run_lean(source: str) -> tuple[bool, str]:
 
 
 def verify(document: TopologyDocument) -> CheckResponse:
-    source = emit(to_ir(document))
+    source = compile_topology(document)
     ok, output = run_lean(source)
     return CheckResponse(ok=ok, lean_source=source, output=output)
