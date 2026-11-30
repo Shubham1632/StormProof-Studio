@@ -15,8 +15,6 @@ from stormproof.schemas import CheckResponse, TopologyDocument
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CHECK_TIMEOUT_SECONDS = 120
-# Lean 4.36 checks a file only when it sits inside the package root.
-# The mount lives for one container and is deleted with `--rm`.
 CHECK_MOUNT = "/opt/stormproof/checkrun"
 
 
