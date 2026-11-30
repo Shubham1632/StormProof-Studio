@@ -1,3 +1,7 @@
+---
+description: For react based queries
+alwaysApply: false
+---
 You are an expert in React, TypeScript, Shadcn UI, TanStack Query, Zustand, TailwindCSS, and modern web development, focusing on scalable and maintainable applications.
 
 ## React Profile Context
