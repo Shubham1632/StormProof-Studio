@@ -76,7 +76,7 @@ export const Playground = ({ onGraphChange, resultPanel }: PlaygroundProps) => {
     if (!selected) return current
     return current.map((edge) => edge.source === selected.source ? edgeWithRouting(edge, mode) : edge)
   })
-  const isValidConnection = (connection: Connection) => {
+  const isValidConnection = (connection: PlaygroundEdge | Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) return false
     const target = nodes.find((node) => node.id === connection.target)
     if (target?.type !== 'bolt') return false
