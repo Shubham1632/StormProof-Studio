@@ -70,7 +70,6 @@ def emit(ir: TopologyIR) -> str:
         "\n"
         f"def topo : StormProof.Topology := {body}\n"
         "\n"
-        #// removed to avoid Lean printing the entire structure in the output, which can be very long
-        #f"theorem topo_spec : topo = {body} := rfl\n" 
+        f"theorem topo_spec : topo = {body} := rfl\n"
         f"{_GOALS[coverage]}"
     )
