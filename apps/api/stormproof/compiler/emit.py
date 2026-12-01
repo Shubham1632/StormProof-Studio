@@ -1,7 +1,27 @@
 """Emit Lean source from a canonical topology IR."""
 
+from stormproof.compiler.coverage import classify
 from stormproof.compiler.ir import BoltIR, BundleIR, SpoutIR, TopologyIR
 from stormproof.compiler.names import lean_string
+
+COVERAGE_MARKER = "-- stormproof-coverage:"
+
+# The statement that follows `topo_spec`, by coverage.
+_GOALS = {
+    "certified": (
+        "\n"
+        "theorem topo_safe : StormProof.SafeSingle topo :=\n"
+        "  StormProof.single_bolt_certificate topo _ _ ⟨rfl, rfl, rfl⟩ (by decide) (by decide)\n"
+        "\n"
+        "#print axioms topo_safe\n"
+    ),
+    "open": (
+        "\n"
+        "theorem topo_safe : StormProof.SafeSingle topo := by\n"
+        "  sorry\n"
+    ),
+    "unsupported": "",
+}
 
 
 def _spout_term(spout: SpoutIR) -> str:
@@ -37,12 +57,19 @@ def structure_term(ir: TopologyIR) -> str:
 
 
 def emit(ir: TopologyIR) -> str:
-    """Return Lean source for `ir`. The same IR always produces the same string."""
+    """Return Lean source for `ir`. The same IR always produces the same string.
+
+    The first line records which statement the file claims (see `classify`),
+    so the runner can tell "certified" from "left open" without parsing Lean.
+    """
     body = structure_term(ir)
+    coverage = classify(ir)
     return (
+        f"{COVERAGE_MARKER} {coverage}\n"
         "import StormProof\n"
         "\n"
         f"def topo : StormProof.Topology := {body}\n"
         "\n"
         f"theorem topo_spec : topo = {body} := rfl\n"
+        f"{_GOALS[coverage]}"
     )

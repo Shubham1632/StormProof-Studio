@@ -157,6 +157,52 @@ class CompilerTests(unittest.TestCase):
             )
         self.assertIn("orphan is not reachable from a spout", str(raised.exception))
 
+    # --- coverage: which statement the generated file claims ---
+
+    def test_seed_claims_the_safety_theorem(self) -> None:
+        source = compile_topology(SEED)
+        self.assertTrue(source.startswith("-- stormproof-coverage: certified\n"))
+        self.assertIn("theorem topo_safe : StormProof.SafeSingle topo :=", source)
+        self.assertIn("single_bolt_certificate topo _ _", source)
+        self.assertIn("#print axioms topo_safe", source)
+
+    def test_slow_bolt_leaves_the_goal_open(self) -> None:
+        source = compile_topology(
+            document(
+                [("sentences", 100)],
+                [("split", 150, 1, 10)],
+                [("sentences-split", "sentences", "split", "choice")],
+            )
+        )
+        self.assertTrue(source.startswith("-- stormproof-coverage: open\n"))
+        self.assertIn("sorry", source)
+        self.assertNotIn("#print axioms", source)
+
+    def test_processing_time_equal_to_interval_is_certified(self) -> None:
+        source = compile_topology(
+            document(
+                [("sentences", 100)],
+                [("split", 100, 1, 10)],
+                [("sentences-split", "sentences", "split", "choice")],
+            )
+        )
+        self.assertTrue(source.startswith("-- stormproof-coverage: certified\n"))
+
+    def test_other_shapes_state_no_goal(self) -> None:
+        fan_out = compile_topology(
+            document(
+                [("sentences", 100)],
+                [("beta", 50, 1, 10), ("alpha", 40, 2, 8)],
+                [
+                    ("to-beta", "sentences", "beta", "choice"),
+                    ("to-alpha", "sentences", "alpha", "choice"),
+                ],
+            )
+        )
+        self.assertTrue(fan_out.startswith("-- stormproof-coverage: unsupported\n"))
+        self.assertNotIn("topo_safe", fan_out)
+        self.assertNotIn("sorry", fan_out)
+
 
 if __name__ == "__main__":
     unittest.main()
