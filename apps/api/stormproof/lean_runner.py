@@ -12,6 +12,7 @@ from pathlib import Path
 
 from stormproof.compiler import compile as compile_topology
 from stormproof.schemas import CheckResponse, TopologyDocument
+from stormproof.status import judge
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CHECK_TIMEOUT_SECONDS = 120
@@ -92,4 +93,11 @@ def run_lean(source: str) -> tuple[bool, str]:
 def verify(document: TopologyDocument) -> CheckResponse:
     source = compile_topology(document)
     ok, output = run_lean(source)
-    return CheckResponse(ok=ok, lean_source=source, output=output)
+    status, message = judge(source, ok, output)
+    return CheckResponse(
+        ok=ok,
+        status=status,
+        message=message,
+        lean_source=source,
+        output=output,
+    )

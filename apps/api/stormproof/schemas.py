@@ -41,6 +41,9 @@ class TopologyDocument(BaseModel):
 class CheckResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    status: Literal["certified", "open", "unsupported", "error"]
+    message: str
+
     ok: bool
     lean_source: str
     output: str

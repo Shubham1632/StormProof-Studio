@@ -55,6 +55,13 @@ export interface components {
         };
         /** CheckResponse */
         CheckResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "certified" | "open" | "unsupported" | "error";
+            /** Message */
+            message: string;
             /** Ok */
             ok: boolean;
             /** Lean Source */
