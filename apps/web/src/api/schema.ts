@@ -82,11 +82,6 @@ export interface components {
             source: string;
             /** Target */
             target: string;
-            /**
-             * Routing
-             * @enum {string}
-             */
-            routing: "choice" | "broadcast";
         };
         /** HTTPValidationError */
         HTTPValidationError: {

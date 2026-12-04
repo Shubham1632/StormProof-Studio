@@ -25,7 +25,6 @@ class EdgeSpec(BaseModel):
     id: str = Field(min_length=1)
     source: str = Field(min_length=1)
     target: str = Field(min_length=1)
-    routing: Literal["choice", "broadcast"]
 
 
 class TopologyDocument(BaseModel):

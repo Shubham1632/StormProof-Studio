@@ -4,10 +4,6 @@ Lists on a `TopologyIR` are already sorted. Edge ids are not part of the IR.
 """
 
 from dataclasses import dataclass
-from typing import Literal
-
-
-RoutingMode = Literal["choice", "broadcast"]
 
 
 @dataclass(frozen=True)
@@ -27,7 +23,6 @@ class BoltIR:
 @dataclass(frozen=True)
 class BundleIR:
     source: str
-    mode: RoutingMode
     targets: tuple[str, ...]
 
 

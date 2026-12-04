@@ -14,7 +14,7 @@ class CompileRouteTests(unittest.TestCase):
         self.seed_payload = {
             "spouts": [{"id": "sentences", "interval_ms": 100}],
             "bolts": [{"id": "split", "processing_time_ms": 50, "threads": 1, "queue_capacity": 10}],
-            "edges": [{"id": "sentences-split", "source": "sentences", "target": "split", "routing": "choice"}],
+            "edges": [{"id": "sentences-split", "source": "sentences", "target": "split"}],
         }
 
     def tearDown(self) -> None:
@@ -24,7 +24,7 @@ class CompileRouteTests(unittest.TestCase):
         document = TopologyDocument(
             spouts=[SpoutSpec(id="sentences", interval_ms=100)],
             bolts=[BoltSpec(id="split", processing_time_ms=50, threads=1, queue_capacity=10)],
-            edges=[EdgeSpec(id="sentences-split", source="sentences", target="split", routing="choice")],
+            edges=[EdgeSpec(id="sentences-split", source="sentences", target="split")],
         )
         with patch("stormproof.routes.verify", side_effect=AssertionError("Lean runner must not be used")):
             response = self.client.post("/compile", json=self.seed_payload)
@@ -39,9 +39,9 @@ class CompileRouteTests(unittest.TestCase):
                 {"id": "beta", "processing_time_ms": 40, "threads": 1, "queue_capacity": 10},
             ],
             "edges": [
-                {"id": "in", "source": "sentences", "target": "alpha", "routing": "choice"},
-                {"id": "forward", "source": "alpha", "target": "beta", "routing": "choice"},
-                {"id": "back", "source": "beta", "target": "alpha", "routing": "choice"},
+                {"id": "in", "source": "sentences", "target": "alpha"},
+                {"id": "forward", "source": "alpha", "target": "beta"},
+                {"id": "back", "source": "beta", "target": "alpha"},
             ],
         }
         with patch("stormproof.routes.verify", side_effect=AssertionError("Lean runner must not be used")):

@@ -37,8 +37,7 @@ def _bolt_term(bolt: BoltIR) -> str:
 
 def _bundle_term(bundle: BundleIR) -> str:
     targets = ", ".join(lean_string(target) for target in bundle.targets)
-    mode = f"StormProof.Routing.{bundle.mode}"
-    return f"{{ source := {lean_string(bundle.source)}, mode := {mode}, targets := [{targets}] }}"
+    return f"{{ source := {lean_string(bundle.source)}, targets := [{targets}] }}"
 
 
 def _term_list(items: list[str]) -> str:

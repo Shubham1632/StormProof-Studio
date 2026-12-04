@@ -1,9 +1,5 @@
 namespace StormProof
 
-inductive Routing where
-  | choice
-  | broadcast
-
 structure Spout where
   id : String
   interval : Nat
@@ -16,7 +12,6 @@ structure Bolt where
 
 structure Bundle where
   source : String
-  mode : Routing
   targets : List String
 
 structure Topology where
