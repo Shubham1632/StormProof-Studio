@@ -147,7 +147,10 @@ export default function App() {
         <div className="topbar-actions">
           <button className="reset-button" type="button" onClick={handleReset}>Reset</button>
           {validated ? (
-            <button ref={compileButtonRef} type="button" onClick={() => void handleCompile()} disabled={running || idle}>{running ? 'Compiling…' : 'Compile'}</button>
+            <>
+              <p className="validation-success" role="status">No obvious overload was found. Lean has not run.</p>
+              <button ref={compileButtonRef} className="compile-ready" type="button" onClick={() => void handleCompile()} disabled={running || idle}>{running ? 'Compiling…' : 'Compile'}</button>
+            </>
           ) : (
             <button type="button" onClick={() => void handleValidate()} disabled={running || idle}>{running ? 'Validating…' : 'Validate'}</button>
           )}

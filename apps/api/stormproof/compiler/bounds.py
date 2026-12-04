@@ -1,128 +1,121 @@
-"""Exhaustive queue-bound search for a canonical topology."""
+"""Integer pre-filter for bolts already guaranteed to overload.
 
-from collections import deque
-from itertools import product
+Silence is not a proof. A bolt is reported only when its worst-case arrival
+rate is strictly above its service rate, or one tick can leave more tuples
+waiting than its queue can hold. Lean remains the real check.
+"""
+
+import math
 
 from stormproof.compiler.ir import BoltIR, TopologyIR
 from stormproof.compiler.issues import Issue
 
-STATE_LIMIT = 200_000
-
-Clocks = tuple[int, ...]
-Queues = tuple[int, ...]
-Busy = tuple[tuple[int, ...], ...]
-State = tuple[Clocks, Queues, Busy]
-Overflow = tuple[str, int, int]
-
-_LIMIT = Issue(
-    "structural",
-    "exploration_limit",
-    "Validation did not finish because the state space is too large.",
-)
+Rate = tuple[int, int]
 
 
-def _bolt_step(bolt: BoltIR, aged: tuple[int, ...], queue: int, arrivals: int) -> tuple[int, tuple[int, ...]]:
-    free = bolt.threads - len(aged)
-    if free < 0:
-        free = 0
-    pending = queue + arrivals
-    taken = min(free, pending)
-    started = (bolt.processing_time_ms,) * taken
-    return pending - taken, tuple(sorted(aged + started))
+def _reduce(count: int, period: int) -> Rate:
+    divisor = math.gcd(count, period)
+    return count // divisor, period // divisor
 
 
-def _age(busy: tuple[int, ...]) -> tuple[tuple[int, ...], int]:
-    aged = tuple(sorted(remaining - 1 for remaining in busy if remaining > 1))
-    finished = sum(1 for remaining in busy if remaining <= 1)
-    return aged, finished
+def _add(left: Rate, right: Rate) -> Rate:
+    period = math.lcm(left[1], right[1])
+    count = left[0] * (period // left[1]) + right[0] * (period // right[1])
+    return _reduce(count, period)
 
 
-def _deliveries(
-    emissions: list[str],
-    choices: dict[str, tuple[str, ...]],
-    bolt_index: dict[str, int],
-    bolt_count: int,
-) -> list[list[int]]:
-    if not emissions:
-        return [[0] * bolt_count]
-    routes = [choices.get(source, ()) or (None,) for source in emissions]
-    deliveries: list[list[int]] = []
-    for combo in product(*routes):
-        arrivals = [0] * bolt_count
-        for target in combo:
-            if target is None:
+def _min_rate(left: Rate, right: Rate) -> Rate:
+    if left[0] * right[1] <= right[0] * left[1]:
+        return left
+    return right
+
+
+def _rate_exceeds(arrival: Rate, bolt: BoltIR) -> bool:
+    return arrival[0] * bolt.processing_time_ms > bolt.threads * arrival[1]
+
+
+def _bolt_order(ir: TopologyIR) -> list[str]:
+    bolt_ids = [bolt.id for bolt in ir.bolts]
+    known = set(bolt_ids)
+    outgoing: dict[str, list[str]] = {bolt_id: [] for bolt_id in bolt_ids}
+    incoming = {bolt_id: 0 for bolt_id in bolt_ids}
+    for bundle in ir.routing:
+        if bundle.source not in known:
+            continue
+        for target in bundle.targets:
+            if target not in known:
                 continue
-            arrivals[bolt_index[target]] += 1
-        deliveries.append(arrivals)
-    return deliveries
+            outgoing[bundle.source].append(target)
+            incoming[target] += 1
+
+    ready = sorted(bolt_id for bolt_id, degree in incoming.items() if degree == 0)
+    order: list[str] = []
+    while ready:
+        node = ready.pop(0)
+        order.append(node)
+        for target in outgoing[node]:
+            incoming[target] -= 1
+            if incoming[target] == 0:
+                ready.append(target)
+        ready.sort()
+    return order
+
+
+def _predecessors(ir: TopologyIR) -> dict[str, list[str]]:
+    incoming: dict[str, list[str]] = {bolt.id: [] for bolt in ir.bolts}
+    for bundle in ir.routing:
+        for target in bundle.targets:
+            if target in incoming:
+                incoming[target].append(bundle.source)
+    return incoming
+
+
+def _queue_issue(bolt: BoltIR, rate_exceeds: bool, waiting: int) -> Issue:
+    capacity = bolt.queue_capacity
+    if rate_exceeds and waiting > capacity:
+        message = (
+            f"{bolt.id} receives tuples faster than it can process them, "
+            f"and one tick can leave {waiting} waiting, above its capacity of {capacity}"
+        )
+    elif rate_exceeds:
+        message = (
+            f"{bolt.id} receives tuples faster than it can process them, "
+            f"so its queue grows above its capacity of {capacity}"
+        )
+    else:
+        message = f"{bolt.id} queue can reach {waiting}, above its capacity of {capacity}"
+    return Issue("functional", "queue_bound", message, (bolt.id,))
 
 
 def check_queue_bounds(ir: TopologyIR) -> list[Issue]:
-    """Bolts whose queue can exceed capacity under some routing choices.
+    """Bolts forced to overload by arrival rate or by one same-tick burst.
 
-    The search is every reachable state of the simplified Storm step. A tuple
-    from a source with several targets is delivered to one target, and each
-    combination is explored. A finishing thread emits one tuple.
+    Each target is charged the full output of a source, not a share of it.
+    A bolt forwards the minimum of its worst-case arrival rate and its
+    service rate. Spouts that share a tick are every direct spout predecessor,
+    because every clock starts at 0.
     """
-    choices = {bundle.source: bundle.targets for bundle in ir.routing}
-    bolt_index = {bolt.id: index for index, bolt in enumerate(ir.bolts)}
-    initial: State = (
-        tuple(0 for _ in ir.spouts),
-        tuple(0 for _ in ir.bolts),
-        tuple(() for _ in ir.bolts),
-    )
-    seen: set[State] = {initial}
-    pending: deque[State] = deque([initial])
-    found: dict[str, Issue] = {}
+    spout_ids = {spout.id for spout in ir.spouts}
+    bolt_by_id = {bolt.id: bolt for bolt in ir.bolts}
+    predecessors = _predecessors(ir)
+    output: dict[str, Rate] = {spout.id: _reduce(1, spout.interval_ms) for spout in ir.spouts}
+    issues: list[Issue] = []
 
-    while pending:
-        clocks, queues, busy = pending.popleft()
-        emissions: list[str] = []
-        new_clocks: list[int] = []
-        for index, spout in enumerate(ir.spouts):
-            clock = clocks[index]
-            if clock + 1 >= spout.interval_ms:
-                emissions.append(spout.id)
-                new_clocks.append(0)
+    for bolt_id in _bolt_order(ir):
+        bolt = bolt_by_id[bolt_id]
+        arrival: Rate = (0, 1)
+        burst = 0
+        for source in predecessors[bolt_id]:
+            arrival = _add(arrival, output[source])
+            if source in spout_ids:
+                burst += 1
             else:
-                new_clocks.append(clock + 1)
+                burst += bolt_by_id[source].threads
 
-        aged_busy: list[tuple[int, ...]] = []
-        for index, bolt in enumerate(ir.bolts):
-            aged, finished = _age(busy[index])
-            aged_busy.append(aged)
-            emissions.extend([bolt.id] * finished)
+        waiting = burst - bolt.threads
+        rate_exceeds = _rate_exceeds(arrival, bolt)
+        output[bolt_id] = _min_rate(arrival, _reduce(bolt.threads, bolt.processing_time_ms))
+        if rate_exceeds or waiting > bolt.queue_capacity:
+            issues.append(_queue_issue(bolt, rate_exceeds, waiting))
 
-        clock_tuple = tuple(new_clocks)
-        for arrivals in _deliveries(emissions, choices, bolt_index, len(ir.bolts)):
-            new_queues: list[int] = []
-            new_busy: list[tuple[int, ...]] = []
-            overflows: list[Overflow] = []
-            for index, bolt in enumerate(ir.bolts):
-                queue, next_busy = _bolt_step(bolt, aged_busy[index], queues[index], arrivals[index])
-                if queue > bolt.queue_capacity:
-                    overflows.append((bolt.id, queue, bolt.queue_capacity))
-                new_queues.append(queue)
-                new_busy.append(next_busy)
-
-            for bolt_id, reached, capacity in overflows:
-                if bolt_id in found:
-                    continue
-                found[bolt_id] = Issue(
-                    "functional",
-                    "queue_bound",
-                    f"{bolt_id} queue can reach {reached}, above its capacity of {capacity}",
-                    (bolt_id,),
-                )
-            if overflows:
-                continue
-
-            next_state: State = (clock_tuple, tuple(new_queues), tuple(new_busy))
-            if next_state in seen:
-                continue
-            if len(seen) >= STATE_LIMIT:
-                return [_LIMIT]
-            seen.add(next_state)
-            pending.append(next_state)
-
-    return [found[bolt_id] for bolt_id in sorted(found)]
+    return sorted(issues, key=lambda issue: issue.node_ids)

@@ -66,8 +66,23 @@ pre { margin: 0; padding: 11px; overflow: auto; border-radius: 8px; background: 
 .spout-node { background: #e4eee2; }
 .bolt-node { background: #efe5d9; }
 .graph-node.selected { border-color: #8b6744; box-shadow: 0 0 0 3px #b9946a55, 0 7px 20px #40382b19; }
-.graph-node.invalid { border-color: #9b3025; box-shadow: 0 0 0 3px #9b302533, 0 5px 16px #40382b12; }
-.graph-node .node-issue { color: #9b3025; white-space: pre-wrap; }
+.graph-node.invalid { border-color: #9b3025; }
+.bolt-node.invalid { animation: bolt-attention 1.8s ease-in-out infinite; }
+.node-issue { position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 2; width: max-content; max-width: 220px; margin: 0; padding: 7px 9px; border: 1px solid #e7c7c0; border-radius: 8px; background: #fffdf9; color: #9b3025; box-shadow: 0 8px 18px #40382b1c; font-size: 11px; line-height: 1.4; text-align: left; white-space: pre-wrap; pointer-events: none; transform: translateX(-50%); animation: issue-in 280ms ease; }
+.node-issue::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; border-right: 1px solid #e7c7c0; border-bottom: 1px solid #e7c7c0; background: #fffdf9; transform: translateX(-50%) rotate(45deg); }
+.react-flow__node { overflow: visible; }
+.react-flow__node:has(.graph-node.invalid) { z-index: 6; }
+.validation-success { margin: 0; padding: 6px 10px; border-radius: 999px; background: #e7efe5; color: #2f6a45; font-size: 12px; font-weight: 650; animation: validation-in 420ms ease; }
+.compile-ready { animation: validation-in 420ms ease; }
+@keyframes issue-in { from { opacity: 0; transform: translateX(-50%) translateY(4px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes validation-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes bolt-attention {
+  0%, 100% { box-shadow: 0 0 0 0 #9b302200, 0 5px 16px #40382b12; }
+  50% { box-shadow: 0 0 0 5px #9b30222b, 0 5px 16px #40382b12; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bolt-node.invalid, .node-issue, .validation-success, .compile-ready { animation: none; }
+}
 .validation-banner { padding: 10px 24px; background: #f8ece8; border-bottom: 1px solid #e7c7c0; }
 .validation-banner .error + .error { margin-top: 4px; }
 .react-flow__handle { width: 9px; height: 9px; background: #806d59; border: 2px solid #fffdf9; }
