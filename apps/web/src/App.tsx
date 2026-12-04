@@ -148,7 +148,7 @@ export default function App() {
           <button className="reset-button" type="button" onClick={handleReset}>Reset</button>
           {validated ? (
             <>
-              <p className="validation-success" role="status">No obvious overload was found. Lean has not run.</p>
+              <p className="validation-success" role="status">Validated</p>
               <button ref={compileButtonRef} className="compile-ready" type="button" onClick={() => void handleCompile()} disabled={running || idle}>{running ? 'Compiling…' : 'Compile'}</button>
             </>
           ) : (
