@@ -3,6 +3,7 @@ import type { Edge, Node } from '@xyflow/react'
 export interface SpoutData extends Record<string, unknown> {
   kind: 'spout'
   intervalMs: number
+  issues?: string[]
 }
 
 export interface BoltData extends Record<string, unknown> {
@@ -10,6 +11,7 @@ export interface BoltData extends Record<string, unknown> {
   processingTimeMs: number
   threads: number
   queueCapacity: number
+  issues?: string[]
 }
 
 export type SpoutNode = Node<SpoutData, 'spout'>

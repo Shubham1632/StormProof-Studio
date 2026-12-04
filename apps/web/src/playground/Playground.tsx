@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
 import { addEdge, Background, MiniMap, Panel, ReactFlow, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
+import type { components } from '../api/schema'
 import type { PlaygroundEdge, PlaygroundGraph, PlaygroundNode } from './types'
 import { defaultNodeNumbers, validateIdentifiers } from './document'
 import { loadGraph, saveGraph } from './storage'
@@ -16,11 +17,14 @@ const createId = (kind: 'spout' | 'bolt', nodes: PlaygroundNode[]) => {
   return `${prefix}_${number}`
 }
 
+type ValidationIssue = components['schemas']['ValidationIssue']
+
 interface PlaygroundProps {
+  issues: ValidationIssue[]
   onGraphChange: (graph: PlaygroundGraph) => void
 }
 
-export const Playground = ({ onGraphChange }: PlaygroundProps) => {
+export const Playground = ({ issues, onGraphChange }: PlaygroundProps) => {
   const [nodes, setNodes, onNodesChange] = useNodesState<PlaygroundNode>(loadGraph().nodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState<PlaygroundEdge>(loadGraph().edges)
   const [selectedNodeId, setSelectedNodeId] = useState<string>()
@@ -99,6 +103,24 @@ export const Playground = ({ onGraphChange }: PlaygroundProps) => {
     setSelectedEdgeId(selectedEdges[0]?.id)
   }
 
+  const nodesForCanvas = useMemo(() => {
+    const messages = new Map<string, string[]>()
+    for (const issue of issues) {
+      for (const id of issue.node_ids) {
+        const current = messages.get(id)
+        if (current) current.push(issue.message)
+        else messages.set(id, [issue.message])
+      }
+    }
+    if (messages.size === 0) return nodes
+    return nodes.map((node): PlaygroundNode => {
+      const nodeMessages = messages.get(node.id)
+      if (!nodeMessages) return node
+      if (node.type === 'bolt') return { ...node, data: { ...node.data, issues: nodeMessages } }
+      return { ...node, data: { ...node.data, issues: nodeMessages } }
+    })
+  }, [issues, nodes])
+
   const selectedNode = nodes.find((node) => node.id === selectedNodeId)
   const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId)
   const selectedIdentifierErrors = selectedNode ? validateIdentifiers({ nodes: [selectedNode], edges: [] }) : []
@@ -109,7 +131,7 @@ export const Playground = ({ onGraphChange }: PlaygroundProps) => {
       <section className="canvas" aria-label="Topology canvas" onDrop={handleDrop} onDragOver={(event) => event.preventDefault()}>
         <ReactFlow<PlaygroundNode, PlaygroundEdge>
           onInit={setFlow}
-          nodes={nodes}
+          nodes={nodesForCanvas}
           edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
@@ -143,7 +165,7 @@ export const Playground = ({ onGraphChange }: PlaygroundProps) => {
         </ReactFlow>
       </section>
       <aside className="side-panel">
-        <Inspector node={selectedNode} edge={selectedEdge} onNodeChange={handleNodeEdit} onDeleteNode={handleDeleteNode} onDeleteEdge={(id) => { setEdges((current) => current.filter((edge) => edge.id !== id)); setSelectedEdgeId(undefined) }} nodeCount={nodes.length} edgeCount={edges.length} identifierError={selectedIdentifierErrors.join('\n')} />
+        <Inspector node={selectedNode} edge={selectedEdge} onNodeChange={handleNodeEdit} onDeleteNode={handleDeleteNode} onDeleteEdge={(id) => { setEdges((current) => current.filter((edge) => edge.id !== id)); setSelectedEdgeId(undefined) }} nodeCount={nodes.length} edgeCount={edges.length} outgoingEdgeCount={selectedNode ? edges.filter((edge) => edge.source === selectedNode.id).length : 0} identifierError={selectedIdentifierErrors.join('\n')} />
       </aside>
     </div>
   )

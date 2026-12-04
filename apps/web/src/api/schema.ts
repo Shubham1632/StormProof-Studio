@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Document */
+        post: operations["validate_document_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compile": {
         parameters: {
             query?: never;
@@ -107,6 +124,13 @@ export interface components {
             /** Edges */
             edges: components["schemas"]["EdgeSpec"][];
         };
+        /** ValidateResponse */
+        ValidateResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Issues */
+            issues: components["schemas"]["ValidationIssue"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -120,6 +144,20 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structural" | "functional";
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Node Ids */
+            node_ids: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -129,6 +167,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    validate_document_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopologyDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     compile_document_compile_post: {
         parameters: {
             query?: never;

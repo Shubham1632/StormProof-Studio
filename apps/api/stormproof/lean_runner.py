@@ -10,7 +10,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from stormproof.compiler import compile as compile_topology
+from stormproof.compiler import emit, to_ir
 from stormproof.schemas import CheckResponse, TopologyDocument
 from stormproof.status import judge
 
@@ -91,7 +91,7 @@ def run_lean(source: str) -> tuple[bool, str]:
 
 
 def verify(document: TopologyDocument) -> CheckResponse:
-    source = compile_topology(document)
+    source = emit(to_ir(document))
     ok, output = run_lean(source)
     status, message = judge(source, ok, output)
     return CheckResponse(

@@ -55,6 +55,11 @@ def structure_term(ir: TopologyIR) -> str:
     return f"{{\n  spouts := {spouts},\n  bolts := {bolts},\n  routing := {routing}\n}}"
 
 
+def emit_instance(ir: TopologyIR) -> str:
+    """Return the Lean topology instance for `ir`, with no theorem."""
+    return f"import StormProof\n\ndef topo : StormProof.Topology := {structure_term(ir)}\n"
+
+
 def emit(ir: TopologyIR) -> str:
     """Return Lean source for `ir`. The same IR always produces the same string.
 

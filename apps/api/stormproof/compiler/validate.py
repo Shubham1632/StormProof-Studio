@@ -1,28 +1,38 @@
-"""Turn a topology document into a canonical IR, or reject it."""
+"""Turn a topology document into a canonical IR, or collect structural issues."""
 
 from stormproof.compiler.ir import BoltIR, BundleIR, SpoutIR, TopologyIR
-from stormproof.compiler.names import CompileError, lean_name
+from stormproof.compiler.issues import Issue
+from stormproof.compiler.names import CompileError, IdentifierError, lean_name
 from stormproof.schemas import TopologyDocument
 
 
-def _bolt_graph_has_cycle(bolts: set[str], adjacency: dict[str, list[str]]) -> bool:
-    visiting: set[str] = set()
+def _bolt_cycle(bolts: set[str], adjacency: dict[str, list[str]]) -> list[str] | None:
+    visiting: list[str] = []
     visited: set[str] = set()
 
-    def walk(node: str) -> bool:
+    def walk(node: str) -> list[str] | None:
         if node in visiting:
-            return True
+            return visiting[visiting.index(node):]
         if node in visited:
-            return False
-        visiting.add(node)
-        for target in adjacency[node]:
-            if target in bolts and walk(target):
-                return True
-        visiting.remove(node)
+            return None
+        visiting.append(node)
+        for target in adjacency.get(node, []):
+            if target not in bolts:
+                continue
+            found = walk(target)
+            if found is not None:
+                return found
+        visiting.pop()
         visited.add(node)
-        return False
+        return None
 
-    return any(walk(bolt) for bolt in bolts)
+    for bolt in sorted(bolts):
+        if bolt in visited:
+            continue
+        found = walk(bolt)
+        if found is not None:
+            return found
+    return None
 
 
 def _reachable_from_spouts(spout_ids: list[str], adjacency: dict[str, list[str]]) -> set[str]:
@@ -33,53 +43,99 @@ def _reachable_from_spouts(spout_ids: list[str], adjacency: dict[str, list[str]]
         if node in reachable:
             continue
         reachable.add(node)
-        pending.extend(adjacency[node])
+        pending.extend(adjacency.get(node, []))
     return reachable
 
 
-def to_ir(document: TopologyDocument) -> TopologyIR:
-    """Validate `document` and return its canonical IR."""
-    for raw_id in [spout.id for spout in document.spouts] + [bolt.id for bolt in document.bolts]:
-        lean_name(raw_id)
+def structural_issues(document: TopologyDocument) -> list[Issue]:
+    """Every structural problem in `document`, including ones after the first."""
+    issues: list[Issue] = []
+    node_ids = [spout.id for spout in document.spouts] + [bolt.id for bolt in document.bolts]
+
+    for raw_id in node_ids:
+        try:
+            lean_name(raw_id)
+        except IdentifierError as exc:
+            issues.append(Issue("structural", "identifier", str(exc), (raw_id,) if raw_id else ()))
 
     seen: set[str] = set()
-    for raw_id in [spout.id for spout in document.spouts] + [bolt.id for bolt in document.bolts]:
+    duplicates: set[str] = set()
+    for raw_id in node_ids:
         if raw_id in seen:
-            raise CompileError(f"{raw_id} is used more than once")
+            duplicates.add(raw_id)
         seen.add(raw_id)
+    for raw_id in sorted(duplicates):
+        issues.append(Issue("structural", "duplicate_id", f"{raw_id} is used more than once", (raw_id,)))
 
     bolt_ids = {bolt.id for bolt in document.bolts}
-    adjacency: dict[str, list[str]] = {node_id: [] for node_id in seen}
+    known = set(node_ids)
+    adjacency: dict[str, list[str]] = {node_id: [] for node_id in known}
     seen_pairs: set[tuple[str, str]] = set()
-    sources: set[str] = set()
 
     for edge in document.edges:
-        if edge.source not in seen:
-            raise CompileError(f"edge {edge.id} leaves unknown node {edge.source}")
-        if edge.target not in seen:
-            raise CompileError(f"edge {edge.id} enters unknown node {edge.target}")
+        if edge.source not in known:
+            issues.append(Issue("structural", "unknown_source", f"edge {edge.id} leaves unknown node {edge.source}"))
+            continue
+        if edge.target not in known:
+            issues.append(
+                Issue(
+                    "structural",
+                    "unknown_target",
+                    f"edge {edge.id} enters unknown node {edge.target}",
+                    (edge.source,),
+                )
+            )
+            continue
         if edge.target not in bolt_ids:
-            raise CompileError(f"edge {edge.id} must enter a bolt")
+            highlight = tuple(node for node in (edge.source, edge.target) if node in known)
+            issues.append(Issue("structural", "edge_target", f"edge {edge.id} must enter a bolt", highlight))
+            continue
         if edge.source == edge.target:
-            raise CompileError(f"edge {edge.id} connects a node to itself")
+            issues.append(Issue("structural", "self_loop", f"edge {edge.id} connects a node to itself", (edge.source,)))
+            continue
         pair = (edge.source, edge.target)
         if pair in seen_pairs:
-            raise CompileError(f"duplicate edge from {edge.source} to {edge.target}")
+            issues.append(
+                Issue(
+                    "structural",
+                    "duplicate_edge",
+                    f"duplicate edge from {edge.source} to {edge.target}",
+                    (edge.source, edge.target),
+                )
+            )
+            continue
         seen_pairs.add(pair)
-        sources.add(edge.source)
         adjacency[edge.source].append(edge.target)
 
-    if _bolt_graph_has_cycle(bolt_ids, adjacency):
-        raise CompileError("the bolt graph contains a cycle")
+    cycle = _bolt_cycle(bolt_ids, adjacency)
+    if cycle is not None:
+        issues.append(Issue("structural", "cycle", "the bolt graph contains a cycle", tuple(cycle)))
 
     for spout in document.spouts:
-        if not adjacency[spout.id]:
-            raise CompileError(f"{spout.id} has no outgoing edge")
+        if not adjacency.get(spout.id):
+            issues.append(Issue("structural", "spout_sink", f"{spout.id} has no outgoing edge", (spout.id,)))
 
     reachable = _reachable_from_spouts([spout.id for spout in document.spouts], adjacency)
+    reported_unreachable: set[str] = set()
     for bolt in document.bolts:
-        if bolt.id not in reachable:
-            raise CompileError(f"{bolt.id} is not reachable from a spout")
+        if bolt.id in reachable or bolt.id in reported_unreachable:
+            continue
+        reported_unreachable.add(bolt.id)
+        issues.append(Issue("structural", "unreachable", f"{bolt.id} is not reachable from a spout", (bolt.id,)))
+
+    return issues
+
+
+def _topology_ir(document: TopologyDocument) -> TopologyIR:
+    """Build the canonical IR. `document` has already passed `structural_issues`."""
+    bolt_ids = {bolt.id for bolt in document.bolts}
+    adjacency: dict[str, list[str]] = {
+        node_id: [] for node_id in [spout.id for spout in document.spouts] + [bolt.id for bolt in document.bolts]
+    }
+    sources: set[str] = set()
+    for edge in document.edges:
+        sources.add(edge.source)
+        adjacency[edge.source].append(edge.target)
 
     spouts = tuple(
         sorted(
@@ -104,5 +160,17 @@ def to_ir(document: TopologyDocument) -> TopologyIR:
     routing = tuple(
         BundleIR(source=source, targets=tuple(sorted(adjacency[source])))
         for source in sorted(sources)
+        if adjacency[source] and all(target in bolt_ids for target in adjacency[source])
     )
     return TopologyIR(spouts=spouts, bolts=bolts, routing=routing)
+
+
+def to_ir(document: TopologyDocument) -> TopologyIR:
+    """Validate `document` and return its canonical IR."""
+    issues = structural_issues(document)
+    if issues:
+        first = issues[0]
+        if first.code == "identifier":
+            raise IdentifierError(first.message)
+        raise CompileError(first.message)
+    return _topology_ir(document)

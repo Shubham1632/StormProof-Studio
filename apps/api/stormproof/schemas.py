@@ -52,3 +52,19 @@ class CompileResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     lean_source: str
+
+
+class ValidationIssue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["structural", "functional"]
+    code: str
+    message: str
+    node_ids: list[str]
+
+
+class ValidateResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    issues: list[ValidationIssue]

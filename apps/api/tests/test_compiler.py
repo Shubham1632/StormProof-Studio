@@ -1,5 +1,5 @@
 import unittest
-from stormproof.compiler import CompileError, IdentifierError, compile as compile_topology
+from stormproof.compiler import CompileError, IdentifierError, compile as compile_topology, emit, to_ir
 from stormproof.schemas import BoltSpec, EdgeSpec, SpoutSpec, TopologyDocument
 
 def document(
@@ -34,8 +34,10 @@ class CompilerTests(unittest.TestCase):
         first = compile_topology(SEED)
         second = compile_topology(SEED)
         self.assertEqual(first, second)
+        self.assertTrue(first.startswith("import StormProof\n"))
         self.assertIn('def topo : StormProof.Topology :=', first)
-        self.assertIn('theorem topo_spec : topo = ', first)
+        self.assertNotIn("theorem", first)
+        self.assertNotIn("stormproof-coverage", first)
         self.assertIn('{ id := "sentences", interval := 100 }', first)
         self.assertIn(
             '{ id := "split", processingTime := 50, threads := 1, queueCapacity := 10 }',
@@ -46,7 +48,7 @@ class CompilerTests(unittest.TestCase):
             first,
         )
         self.assertNotIn("sorry", first)
-        self.assertEqual(first.count("interval := 100"), 2)
+        self.assertEqual(first.count("interval := 100"), 1)
 
     def test_list_order_does_not_change_the_source(self) -> None:
         shuffled = document(
@@ -138,36 +140,32 @@ class CompilerTests(unittest.TestCase):
     # --- coverage: which statement the generated file claims ---
 
     def test_seed_claims_the_safety_theorem(self) -> None:
-        source = compile_topology(SEED)
+        source = emit(to_ir(SEED))
         self.assertTrue(source.startswith("-- stormproof-coverage: certified\n"))
         self.assertIn("theorem topo_safe : StormProof.SafeSingle topo :=", source)
         self.assertIn("single_bolt_certificate topo _ _", source)
         self.assertIn("#print axioms topo_safe", source)
 
     def test_slow_bolt_leaves_the_goal_open(self) -> None:
-        source = compile_topology(
-            document(
-                [("sentences", 100)],
-                [("split", 150, 1, 10)],
-                [("sentences-split", "sentences", "split")],
-            )
-        )
+        source = emit(to_ir(document(
+            [("sentences", 100)],
+            [("split", 150, 1, 10)],
+            [("sentences-split", "sentences", "split")],
+        )))
         self.assertTrue(source.startswith("-- stormproof-coverage: open\n"))
         self.assertIn("sorry", source)
         self.assertNotIn("#print axioms", source)
 
     def test_processing_time_equal_to_interval_is_certified(self) -> None:
-        source = compile_topology(
-            document(
-                [("sentences", 100)],
-                [("split", 100, 1, 10)],
-                [("sentences-split", "sentences", "split")],
-            )
-        )
+        source = emit(to_ir(document(
+            [("sentences", 100)],
+            [("split", 100, 1, 10)],
+            [("sentences-split", "sentences", "split")],
+        )))
         self.assertTrue(source.startswith("-- stormproof-coverage: certified\n"))
 
     def test_other_shapes_state_no_goal(self) -> None:
-        fan_out = compile_topology(
+        fan_out = emit(to_ir(
             document(
                 [("sentences", 100)],
                 [("beta", 50, 1, 10), ("alpha", 40, 2, 8)],
@@ -176,7 +174,7 @@ class CompilerTests(unittest.TestCase):
                     ("to-alpha", "sentences", "alpha"),
                 ],
             )
-        )
+        ))
         self.assertTrue(fan_out.startswith("-- stormproof-coverage: unsupported\n"))
         self.assertNotIn("topo_safe", fan_out)
         self.assertNotIn("sorry", fan_out)

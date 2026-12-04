@@ -66,6 +66,10 @@ pre { margin: 0; padding: 11px; overflow: auto; border-radius: 8px; background: 
 .spout-node { background: #e4eee2; }
 .bolt-node { background: #efe5d9; }
 .graph-node.selected { border-color: #8b6744; box-shadow: 0 0 0 3px #b9946a55, 0 7px 20px #40382b19; }
+.graph-node.invalid { border-color: #9b3025; box-shadow: 0 0 0 3px #9b302533, 0 5px 16px #40382b12; }
+.graph-node .node-issue { color: #9b3025; white-space: pre-wrap; }
+.validation-banner { padding: 10px 24px; background: #f8ece8; border-bottom: 1px solid #e7c7c0; }
+.validation-banner .error + .error { margin-top: 4px; }
 .react-flow__handle { width: 9px; height: 9px; background: #806d59; border: 2px solid #fffdf9; }
 .react-flow__edge-path { stroke: #887765; stroke-width: 2; }
 .canvas-controls { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #d8d0c5; border-radius: 9px; background: #fffdf9; box-shadow: 0 3px 10px #29251f1c; }
