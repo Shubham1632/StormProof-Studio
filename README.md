@@ -1,6 +1,6 @@
 # StormProof
 
-Local template for the StormProof thesis. This pass wires one setup check: a fixed spout-to-bolt graph is sent to the API, compiled to a trivial Lean file, and checked in Docker. The generated file is written to a temporary directory and deleted after the check.
+Local template for the StormProof thesis. The playground sends a topology to the API. The compiler canonicalizes it, emits a Lean data term, and the API checks that file in Docker. The generated file is written to a temporary directory and deleted after the check.
 
 ## Layout
 
@@ -51,4 +51,4 @@ Open http://localhost:5173 and click **Check pipeline**. The API base URL defaul
 
 ## What is left for later
 
-Editing the graph, topology constraints, a larger compiler IR, the Storm semantics, Ollama, and the proof-repair loop. `apps/api/stormproof/llm.py` raises `NotImplementedError`. `Semantics.lean` and `Safety.lean` are module headers and are not imported by the setup check.
+The Storm step semantics, queue-boundedness proofs, Ollama, and the proof-repair loop. `apps/api/stormproof/llm.py` raises `NotImplementedError`. `Semantics.lean` and `Safety.lean` are module headers and are not imported by the setup check. The Lean image must be rebuilt after `Basic.lean` changes.

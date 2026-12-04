@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react'
-import type { PlaygroundEdge, PlaygroundNode, RoutingMode } from './types'
+import type { PlaygroundEdge, PlaygroundNode } from './types'
 
 interface InspectorProps {
   node: PlaygroundNode | undefined
@@ -7,7 +7,6 @@ interface InspectorProps {
   onNodeChange: (id: string, patch: Record<string, string | number>) => void
   onDeleteNode: (id: string) => void
   onDeleteEdge: (id: string) => void
-  onRoutingChange: (id: string, mode: RoutingMode) => void
   nodeCount: number
   edgeCount: number
   outgoingEdgeCount: number
@@ -23,7 +22,7 @@ const NumberField = ({ label, value, onChange }: { label: string; value: number;
   return <label className="field"><span>{label}</span><input type="number" min="1" step="1" value={value} onChange={handleChange} /></label>
 }
 
-export const Inspector = ({ node, edge, onNodeChange, onDeleteNode, onDeleteEdge, onRoutingChange, nodeCount, edgeCount, outgoingEdgeCount, identifierError }: InspectorProps) => {
+export const Inspector = ({ node, edge, onNodeChange, onDeleteNode, onDeleteEdge, nodeCount, edgeCount, identifierError }: InspectorProps) => {
   if (node) {
     return (
       <section className="inspector">
@@ -42,20 +41,10 @@ export const Inspector = ({ node, edge, onNodeChange, onDeleteNode, onDeleteEdge
     )
   }
   if (edge) {
-    const routing = edge.data?.routing === 'broadcast' ? 'broadcast' : 'choice'
     return (
       <section className="inspector">
         <h2>Connection</h2>
         <p className="summary-line">{edge.source} <span aria-hidden="true">→</span> {edge.target}</p>
-        <label className="field">
-          <span>Routing</span>
-          <select aria-label="Routing mode" value={routing} onChange={(event) => onRoutingChange(edge.id, event.currentTarget.value as RoutingMode)}>
-            <option value="choice">choice</option>
-            <option value="broadcast">broadcast</option>
-          </select>
-        </label>
-        <p className="hint">{outgoingEdgeCount === 1 ? 'This is the only target of this source; both modes deliver the emission here.' : 'This mode applies to every outgoing connection of this source. Changing it updates the others.'}</p>
-        <p className="hint">{routing === 'choice' ? 'The emission enters exactly one outgoing connection; which one is nondeterministic, so a later proof must hold for every target.' : 'The emission is copied onto every outgoing connection, so each downstream queue receives one arrival.'}</p>
         <button className="danger-button" type="button" onClick={() => onDeleteEdge(edge.id)}>Delete connection</button>
       </section>
     )

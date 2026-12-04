@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Document */
+        post: operations["validate_document_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compile Document */
+        post: operations["compile_document_compile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/check": {
         parameters: {
             query?: never;
@@ -25,8 +59,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BoltSpec */
+        BoltSpec: {
+            /** Id */
+            id: string;
+            /** Processing Time Ms */
+            processing_time_ms: number;
+            /** Threads */
+            threads: number;
+            /** Queue Capacity */
+            queue_capacity: number;
+        };
         /** CheckResponse */
         CheckResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "certified" | "open" | "unsupported" | "error";
+            /** Message */
+            message: string;
             /** Ok */
             ok: boolean;
             /** Lean Source */
@@ -34,8 +86,13 @@ export interface components {
             /** Output */
             output: string;
         };
-        /** EdgeRef */
-        EdgeRef: {
+        /** CompileResponse */
+        CompileResponse: {
+            /** Lean Source */
+            lean_source: string;
+        };
+        /** EdgeSpec */
+        EdgeSpec: {
             /** Id */
             id: string;
             /** Source */
@@ -48,22 +105,31 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** NodeRef */
-        NodeRef: {
+        /** SpoutSpec */
+        SpoutSpec: {
             /** Id */
             id: string;
+            /** Interval Ms */
+            interval_ms: number;
         };
         /**
          * TopologyDocument
-         * @description HTTP body for the setup check. Pydantic is the API contract.
+         * @description HTTP body for the topology check. Pydantic is the API contract.
          */
         TopologyDocument: {
             /** Spouts */
-            spouts: components["schemas"]["NodeRef"][];
+            spouts: components["schemas"]["SpoutSpec"][];
             /** Bolts */
-            bolts: components["schemas"]["NodeRef"][];
+            bolts: components["schemas"]["BoltSpec"][];
             /** Edges */
-            edges: components["schemas"]["EdgeRef"][];
+            edges: components["schemas"]["EdgeSpec"][];
+        };
+        /** ValidateResponse */
+        ValidateResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Issues */
+            issues: components["schemas"]["ValidationIssue"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -78,6 +144,20 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structural" | "functional";
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Node Ids */
+            node_ids: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -87,6 +167,72 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    validate_document_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopologyDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compile_document_compile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopologyDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     check_topology_check_post: {
         parameters: {
             query?: never;

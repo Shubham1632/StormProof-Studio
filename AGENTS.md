@@ -12,7 +12,7 @@ When a rule and the file you are editing disagree on style, match the surroundin
 
 ## Repository
 
-StormProof is a local thesis template. A fixed spout-to-bolt graph is sent to the API, compiled to a trivial Lean file, and checked in Docker. The generated Lean file is written to a temporary directory and deleted after the check.
+StormProof is a local thesis template. The playground sends a topology to the API. The compiler canonicalizes it, emits a Lean data term, and the API checks that file in Docker. The generated Lean file is written to a temporary directory and deleted after the check.
 
 - `apps/web` — TypeScript Vite app, managed with pnpm. React 19, `@xyflow/react`. Dev server: http://localhost:5173.
 - `apps/api` — Python 3.11+ FastAPI app: `routes`, `schemas`, `compiler`, `lean_runner`, `llm`. Dev server: http://localhost:8000.
