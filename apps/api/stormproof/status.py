@@ -42,7 +42,7 @@ def judge(source: str, lean_ok: bool, output: str) -> tuple[CheckStatus, str]:
     if coverage == "open":
         return (
             "open",
-            "The theorem does not apply to these numbers, so the goal is left open. "
+            "The queue-safety goal is available, but no proof was provided. "
             "This does not mean the topology is unsafe.",
         )
     if coverage != "certified":

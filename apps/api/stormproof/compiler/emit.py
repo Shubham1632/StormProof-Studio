@@ -17,7 +17,7 @@ _GOALS = {
     ),
     "open": (
         "\n"
-        "theorem topo_safe : StormProof.SafeSingle topo := by\n"
+        "theorem topo_safe : StormProof.topologySafetyGoal topo := by\n"
         "  sorry\n"
     ),
     "unsupported": "",

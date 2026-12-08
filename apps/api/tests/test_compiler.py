@@ -164,7 +164,7 @@ class CompilerTests(unittest.TestCase):
         )))
         self.assertTrue(source.startswith("-- stormproof-coverage: certified\n"))
 
-    def test_other_shapes_state_no_goal(self) -> None:
+    def test_other_shapes_get_an_open_topology_safety_goal(self) -> None:
         fan_out = emit(to_ir(
             document(
                 [("sentences", 100)],
@@ -175,9 +175,9 @@ class CompilerTests(unittest.TestCase):
                 ],
             )
         ))
-        self.assertTrue(fan_out.startswith("-- stormproof-coverage: unsupported\n"))
-        self.assertNotIn("topo_safe", fan_out)
-        self.assertNotIn("sorry", fan_out)
+        self.assertTrue(fan_out.startswith("-- stormproof-coverage: open\n"))
+        self.assertIn("StormProof.topologySafetyGoal topo", fan_out)
+        self.assertIn("sorry", fan_out)
 
 
 if __name__ == "__main__":

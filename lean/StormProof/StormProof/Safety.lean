@@ -2,6 +2,11 @@ import StormProof.Semantics
 
 namespace StormProof
 
+/-- Queue-safety proof goal for every state reachable under the multi-node
+    transition relation. -/
+def topologySafetyGoal (topology : Topology) : Prop :=
+  TopologySafe topology (TopologyReachable topology)
+
 /-! ### Facts about `age` -/
 
 theorem age_length_le (l : List Nat) : (age l).length ≤ l.length := by
