@@ -6,7 +6,7 @@ import { CompileDialog } from './playground/compile-dialog'
 import type { PlaygroundGraph } from './playground/types'
 
 const apiBase = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
-type CompileResponse = components['schemas']['CompileResponse']
+type CheckResponse = components['schemas']['CheckResponse']
 type ValidateResponse = components['schemas']['ValidateResponse']
 type ValidationIssue = components['schemas']['ValidationIssue']
 
@@ -42,7 +42,7 @@ const rejectedIssue = (message: string): ValidationIssue => ({
 
 export default function App() {
   const [graph, setGraph] = useState<PlaygroundGraph>()
-  const [leanSource, setLeanSource] = useState<string | null>(null)
+  const [check, setCheck] = useState<CheckResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -72,7 +72,7 @@ export default function App() {
     const key = JSON.stringify(toTopologyDocument(graph))
     setRunning(true)
     setError(null)
-    setLeanSource(null)
+    setCheck(null)
     try {
       const response = await fetch(`${apiBase}/validate`, {
         method: 'POST',
@@ -104,9 +104,9 @@ export default function App() {
     if (!graph) return
     setRunning(true)
     setError(null)
-    setLeanSource(null)
+    setCheck(null)
     try {
-      const response = await fetch(`${apiBase}/compile`, {
+      const response = await fetch(`${apiBase}/check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toTopologyDocument(graph)),
@@ -124,8 +124,7 @@ export default function App() {
         setDialogOpen(true)
         return
       }
-      const compiled = parsed as CompileResponse
-      setLeanSource(compiled.lean_source)
+      setCheck(parsed as CheckResponse)
       setDialogOpen(true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not reach the API.')
@@ -149,7 +148,7 @@ export default function App() {
           {validated ? (
             <>
               <p className="validation-success" role="status">Validated</p>
-              <button ref={compileButtonRef} className="compile-ready" type="button" onClick={() => void handleCompile()} disabled={running || idle}>{running ? 'Compiling…' : 'Compile'}</button>
+              <button ref={compileButtonRef} className="compile-ready" type="button" onClick={() => void handleCompile()} disabled={running || idle}>{running ? 'Checking…' : 'Compile'}</button>
             </>
           ) : (
             <button type="button" onClick={() => void handleValidate()} disabled={running || idle}>{running ? 'Validating…' : 'Validate'}</button>
@@ -166,8 +165,8 @@ export default function App() {
       </main>
       <CompileDialog
         open={dialogOpen}
+        check={check}
         error={error}
-        leanSource={leanSource}
         onClose={() => setDialogOpen(false)}
         onClosed={() => {
           setDialogOpen(false)

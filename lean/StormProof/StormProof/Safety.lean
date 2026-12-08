@@ -39,6 +39,19 @@ def BoltInv (b : Bolt) (clock : Nat) (s : BoltState) : Prop :=
 theorem boltInv_init (b : Bolt) : BoltInv b 0 ⟨0, []⟩ := by
   refine ⟨rfl, ?_, ?_⟩ <;> simp
 
+/-- On a tick that finishes every busy thread, `n` arrivals occupy `n` free threads. -/
+theorem boltInv_arrive {b : Bolt} {gap clock n : Nat} {s : BoltState}
+    (hn : n ≤ b.threads) (ht : b.processingTime ≤ gap) (hf : gap ≤ clock + 1)
+    (h : BoltInv b clock s) : BoltInv b 0 (boltStep b n s) := by
+  obtain ⟨hq, _, hrem⟩ := h
+  have hfinish : age s.busy = [] :=
+    age_eq_nil fun r hr => by
+      have := hrem r hr
+      omega
+  have htake : min b.threads n = n := Nat.min_eq_right hn
+  unfold boltStep
+  simp [BoltInv, hfinish, hq, htake, List.length_replicate, hn]
+
 /-- The spout fires: every old thread finishes, one is free for the tuple. -/
 theorem boltInv_fire (sp : Spout) (b : Bolt) {clock : Nat} {s : BoltState}
     (h_thr : 1 ≤ b.threads) (h_time : b.processingTime ≤ sp.interval)

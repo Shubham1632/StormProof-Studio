@@ -4,8 +4,8 @@ namespace StormProof
 
 /-! ### State of each part
 
-One tick is one millisecond: `Spout.interval` and `Bolt.processingTime`
-(both in ms) are used directly as numbers of ticks. -/
+One tick is one step of the discrete clock. `Spout.interval` and
+`Bolt.processingTime` count ticks. -/
 
 /-- State of the spout: ticks since its last emission. -/
 structure SpoutState where
@@ -110,7 +110,7 @@ def topologyTick (topology : Topology) (state : TopologyState)
 /-- One tick is valid when every produced tuple takes exactly one connected edge.
     Nodes without outgoing edges consume their completed tuples. -/
 inductive TopologyStep (topology : Topology) : TopologyState → TopologyState → Prop
-  | tick {state : TopologyState} {deliveries : List (String × String)}
+  | tick {state : TopologyState} (deliveries : List (String × String))
       (routes_valid : ∀ delivery ∈ deliveries,
         IsRoutingChoice topology delivery.1 delivery.2)
       (route_counts : ∀ source,

@@ -55,9 +55,17 @@ pre { margin: 0; padding: 11px; overflow: auto; border-radius: 8px; background: 
 .compile-dialog-header h2 { font-size: 17px; }
 .compile-dialog-close { width: 34px; height: 34px; padding: 0; background: transparent; color: #574e44; font-size: 23px; line-height: 1; }
 .compile-dialog-close:hover { background: #f1ece4; }
-.compile-dialog > pre, .compile-dialog-error { margin: 18px 20px; max-height: calc(80vh - 150px); overflow: auto; }
-.compile-dialog > pre { white-space: pre; }
+.compile-dialog-body, .compile-dialog-error { margin: 18px 20px; max-height: calc(80vh - 150px); overflow: auto; }
+.compile-dialog-body { display: flex; flex-direction: column; gap: 10px; }
+.compile-dialog-body h3 { margin: 0; font-size: 13px; color: #574e44; }
+.compile-dialog-body pre { margin: 0; max-height: 280px; white-space: pre; }
 .compile-dialog-error { font-size: 14px; }
+.check-status { margin: 0; align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.check-status-certified { background: #e7efe5; color: #2f6a45; }
+.check-status-open { background: #efe5d9; color: #6a4e2f; }
+.check-status-unsupported { background: #e7e4ef; color: #4d4568; }
+.check-status-error { background: #f4e5e0; color: #8c3428; }
+.check-message { margin: 0; font-size: 14px; line-height: 1.5; }
 .compile-dialog-footer { display: flex; justify-content: flex-end; padding: 0 20px 18px; }
 .graph-node { position: relative; min-width: 160px; display: flex; flex-direction: column; gap: 6px; padding: 12px 15px; border: 1px solid #cfc6b9; border-radius: 12px; color: #39332b; box-shadow: 0 5px 16px #40382b12; font-size: 12px; }
 .graph-node strong { font-size: 14px; }
