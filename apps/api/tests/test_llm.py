@@ -1,6 +1,70 @@
+import json
 import unittest
+from unittest.mock import patch
+from urllib.request import Request
 
-from stormproof.llm import LLMError, _clean_proof, _normalize_tactic_layout
+from stormproof.llm import (
+    LLMError,
+    _PROOF_SYSTEM_MESSAGE,
+    _clean_proof,
+    _library_context,
+    _normalize_tactic_layout,
+    _request_proof,
+)
+
+
+class _ProofResponse:
+    def __enter__(self) -> "_ProofResponse":
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, traceback: object) -> bool:
+        return False
+
+    def read(self) -> bytes:
+        return json.dumps({"choices": [{"message": {"content": "decide"}}]}).encode("utf-8")
+
+
+class ProofInstructionTests(unittest.TestCase):
+    def test_library_context_labels_examples_as_proofs_to_imitate(self) -> None:
+        context = _library_context()
+        header, _, body = context.partition("### lean/StormProof/StormProof/Examples.lean")
+        self.assertIn("### lean/StormProof/StormProof/Patterns.lean", header)
+        self.assertTrue(body.startswith("\nWorked proofs to imitate."))
+        self.assertIn("singleExample", body)
+        self.assertIn("splitExample", body)
+        self.assertIn("fanoutExample", body)
+        self.assertIn("rcases hb with rfl | rfl | rfl", body)
+        self.assertIn("subst hb", body)
+
+    def test_request_sends_decide_instruction_without_calling_the_provider(self) -> None:
+        captured: list[dict[str, object]] = []
+
+        def fake_urlopen(request: Request, timeout: float | None = None) -> _ProofResponse:
+            del timeout
+            assert request.data is not None
+            captured.append(json.loads(request.data.decode("utf-8")))
+            return _ProofResponse()
+
+        with patch("stormproof.llm.urlopen", fake_urlopen):
+            proof = _request_proof("token", "model", "def topo := ()", "library-body")
+
+        self.assertEqual(proof, "decide")
+        self.assertEqual(len(captured), 1)
+        messages = captured[0]["messages"]
+        assert isinstance(messages, list)
+        system = messages[0]["content"]
+        user = messages[1]["content"]
+        self.assertEqual(system, _PROOF_SYSTEM_MESSAGE)
+        self.assertIn("library-body", user)
+        self.assertIn("fanout_certificate", system)
+        self.assertIn("split_certificate", system)
+        self.assertIn("1 ≤ b.threads ∧ b.processingTime ≤ sp.interval", system)
+        self.assertIn("`decide` may take the conjunction directly", system)
+        self.assertIn("{ id := ..., processingTime := 50, ... }.processingTime", system)
+        self.assertIn("`constructor <;> omega` is the failure mode to avoid", system)
+        self.assertIn("Do not mention `singleExample`, `splitExample`, `fanoutExample`", system)
+        self.assertIn("Never use `sorry`", system)
+        self.assertIn("Do not indent `intro`, `simp`, `cases`, or `decide`", system)
 
 
 class TacticLayoutTests(unittest.TestCase):
