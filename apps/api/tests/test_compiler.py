@@ -35,6 +35,7 @@ class CompilerTests(unittest.TestCase):
         second = compile_topology(SEED)
         self.assertEqual(first, second)
         self.assertTrue(first.startswith("import StormProof\n"))
+        self.assertIn("open StormProof\n", first)
         self.assertIn('def topo : StormProof.Topology :=', first)
         self.assertNotIn("theorem", first)
         self.assertNotIn("stormproof-coverage", first)

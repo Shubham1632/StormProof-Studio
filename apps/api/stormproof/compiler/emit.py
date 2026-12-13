@@ -57,7 +57,11 @@ def structure_term(ir: TopologyIR) -> str:
 
 def emit_instance(ir: TopologyIR) -> str:
     """Return the Lean topology instance for `ir`, with no theorem."""
-    return f"import StormProof\n\ndef topo : StormProof.Topology := {structure_term(ir)}\n"
+    return (
+        "import StormProof\n\n"
+        "open StormProof\n\n"
+        f"def topo : StormProof.Topology := {structure_term(ir)}\n"
+    )
 
 
 def emit(ir: TopologyIR) -> str:
