@@ -62,6 +62,8 @@ pre { margin: 0; padding: 11px; overflow: auto; border-radius: 8px; background: 
 .compile-dialog-error { font-size: 14px; }
 .check-status { margin: 0; align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .check-status-certified { background: #e7efe5; color: #2f6a45; }
+.check-status-unproved { background: #efe5d9; color: #6a4e2f; }
+.check-status-invalid { background: #f4e5e0; color: #8c3428; }
 .check-status-open { background: #efe5d9; color: #6a4e2f; }
 .check-status-unsupported { background: #e7e4ef; color: #4d4568; }
 .check-status-error { background: #f4e5e0; color: #8c3428; }

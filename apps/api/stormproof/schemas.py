@@ -48,6 +48,17 @@ class CheckResponse(BaseModel):
     output: str
 
 
+class GenerateResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["certified", "unproved", "invalid"]
+    message: str
+    ok: bool
+    proof: str
+    lean_source: str
+    output: str
+
+
 class CompileResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

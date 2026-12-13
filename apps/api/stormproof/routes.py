@@ -1,10 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
 from stormproof.compiler import CompileError, Issue, compile as compile_topology, validate_topology
-from stormproof.lean_runner import verify
+from stormproof.lean_runner import generate_proof, verify
+from stormproof.llm import LLMError
 from stormproof.schemas import (
     CheckResponse,
     CompileResponse,
+    GenerateResponse,
     TopologyDocument,
     ValidateResponse,
     ValidationIssue,
@@ -40,3 +42,16 @@ def check_topology(document: TopologyDocument) -> CheckResponse:
         return verify(document)
     except CompileError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/generate", response_model=GenerateResponse)
+async def generate_topology_proof(document: TopologyDocument) -> GenerateResponse:
+    issues = validate_topology(document)
+    if issues:
+        raise HTTPException(status_code=422, detail="; ".join(issue.message for issue in issues))
+    try:
+        return await generate_proof(document)
+    except CompileError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except LLMError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

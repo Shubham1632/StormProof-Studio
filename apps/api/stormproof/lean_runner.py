@@ -4,15 +4,16 @@ This is the only module that creates a temp file or invokes Docker.
 The compiler stays free of both.
 """
 
+import asyncio
 import shutil
 import subprocess
 import tempfile
 import uuid
 from pathlib import Path
 
-from stormproof.compiler import emit, to_ir
-from stormproof.schemas import CheckResponse, TopologyDocument
-from stormproof.status import judge
+from stormproof.compiler import emit, emit_instance, to_ir
+from stormproof.schemas import CheckResponse, GenerateResponse, TopologyDocument
+from stormproof.status import ALLOWED_AXIOMS, axioms_of, judge
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CHECK_TIMEOUT_SECONDS = 120
@@ -98,6 +99,70 @@ def verify(document: TopologyDocument) -> CheckResponse:
         ok=ok,
         status=status,
         message=message,
+        lean_source=source,
+        output=output,
+    )
+
+
+async def generate_proof(document: TopologyDocument) -> GenerateResponse:
+    """Generate and check a topology-specific queue-safety proof."""
+    from stormproof.llm import propose_proof
+
+    topology_source = emit_instance(to_ir(document))
+    proof = await propose_proof(topology_source)
+    indented_proof = "\n".join(f"  {line}" if line else "" for line in proof.splitlines())
+    source = (
+        f"{topology_source}\n"
+        "theorem topo_safe : StormProof.topologySafetyGoal topo := by\n"
+        f"{indented_proof}\n\n"
+        "#print axioms topo_safe\n"
+    )
+    lean_ok, output = await asyncio.to_thread(run_lean, source)
+    if not lean_ok:
+        return GenerateResponse(
+            status="invalid",
+            message="Lean did not accept the generated proof.",
+            ok=False,
+            proof=proof,
+            lean_source=source,
+            output=output,
+        )
+
+    axioms = axioms_of(output)
+    if axioms is None:
+        return GenerateResponse(
+            status="invalid",
+            message="Lean accepted the file but its axiom audit was unavailable.",
+            ok=False,
+            proof=proof,
+            lean_source=source,
+            output=output,
+        )
+    if "sorryAx" in axioms or "declaration uses 'sorry'" in output:
+        return GenerateResponse(
+            status="unproved",
+            message="Lean accepted the file, but the theorem still depends on `sorry`.",
+            ok=False,
+            proof=proof,
+            lean_source=source,
+            output=output,
+        )
+
+    unexpected_axioms = sorted(axioms - ALLOWED_AXIOMS)
+    if unexpected_axioms:
+        return GenerateResponse(
+            status="invalid",
+            message=f"The generated proof relies on unexpected axioms: {', '.join(unexpected_axioms)}.",
+            ok=False,
+            proof=proof,
+            lean_source=source,
+            output=output,
+        )
+    return GenerateResponse(
+        status="certified",
+        message="Lean checked the generated queue-safety theorem.",
+        ok=True,
+        proof=proof,
         lean_source=source,
         output=output,
     )

@@ -1,26 +1,30 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
 import type { components } from '../api/schema'
+import type { GeneratedProofResponse } from '../api/types'
 
 type CheckResponse = components['schemas']['CheckResponse']
+type ResultResponse = CheckResponse | GeneratedProofResponse
 
 interface CompileDialogProps {
-  check: CheckResponse | null
+  check: ResultResponse | null
   error: string | null
   onClose: () => void
   onClosed: () => void
   open: boolean
 }
 
-const statusTitle: Record<CheckResponse['status'], string> = {
+const statusTitle: Record<ResultResponse['status'], string> = {
   certified: 'Certified',
   open: 'Open',
   unsupported: 'Unsupported',
   error: 'Check failed',
+  unproved: 'Unproved',
+  invalid: 'Lean check failed',
 }
 
 export const CompileDialog = ({ check, error, onClose, onClosed, open }: CompileDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const title = error ? 'Compile failed' : check ? statusTitle[check.status] : 'Compiled Lean'
+  const title = error ? 'Generation failed' : check ? statusTitle[check.status] : 'Generated Lean'
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -49,7 +53,7 @@ export const CompileDialog = ({ check, error, onClose, onClosed, open }: Compile
         <div className="compile-dialog-body">
           <p className={`check-status check-status-${check.status}`} role="status">{statusTitle[check.status]}</p>
           <p className="check-message">{check.message}</p>
-          <h3>Checked file</h3>
+          <h3>{'proof' in check ? 'Generated theorem' : 'Checked file'}</h3>
           <pre>{check.lean_source}</pre>
           {check.output ? (
             <>

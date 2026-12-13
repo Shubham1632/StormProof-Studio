@@ -38,6 +38,18 @@ docker compose build
 
 The first build downloads the pinned Lean toolchain (`leanprover/lean4:v4.36.0`) and builds the library into the image. A check mounts its temporary directory at `/opt/stormproof/checkrun` inside the container, because this Lean release only checks files inside the package root. `docker compose run --rm` deletes that container, and the API deletes the temporary directory. The library source in git is not modified.
 
+## Lean code generation
+
+After validating a topology, click **Generate code** to ask Hugging Face Inference Providers for a proof of `StormProof.topologySafetyGoal`. The API supplies the canonical topology and relevant StormProof Lean modules, assembles the final Lean file, and checks it in Docker. Generated output is marked certified only when Lean accepts it and its axiom audit contains no `sorryAx` or unexpected axioms.
+
+Set `HF_TOKEN` and `HF_MODEL` in the API server environment. For local API development, copy `apps/api/.env.example` to `apps/api/.env`, fill in your token and chosen Hugging Face model ID, then start the API from `apps/api` with:
+
+```bash
+.venv/Scripts/uvicorn stormproof.main:app --reload --port 8000 --env-file .env
+```
+
+The token stays on the API server and is never sent to the web app. The first generation request also requires Docker Desktop and the built Lean image.
+
 ## Web
 
 ```bash
@@ -47,8 +59,8 @@ pnpm gen:api
 pnpm dev
 ```
 
-Open http://localhost:5173 and click **Check pipeline**. The API base URL defaults to `http://localhost:8000`. Override it with `VITE_API_URL`.
+Open http://localhost:5173 and validate a topology, then click **Generate code**. The API base URL defaults to `http://localhost:8000`. Override it with `VITE_API_URL`.
 
-## What is left for later
+## Notes
 
-The Storm step semantics, queue-boundedness proofs, Ollama, and the proof-repair loop. `apps/api/stormproof/llm.py` raises `NotImplementedError`. `Semantics.lean` and `Safety.lean` are module headers and are not imported by the setup check. The Lean image must be rebuilt after `Basic.lean` changes.
+The Lean image must be rebuilt after changing source files under `lean/StormProof`.

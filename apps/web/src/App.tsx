@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { components } from './api/schema'
+import type { GeneratedProofResponse } from './api/types'
 import { toTopologyDocument } from './playground/document'
 import { Playground } from './playground/Playground'
 import { CompileDialog } from './playground/compile-dialog'
@@ -42,7 +43,7 @@ const rejectedIssue = (message: string): ValidationIssue => ({
 
 export default function App() {
   const [graph, setGraph] = useState<PlaygroundGraph>()
-  const [check, setCheck] = useState<CheckResponse | null>(null)
+  const [check, setCheck] = useState<CheckResponse | GeneratedProofResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -100,13 +101,13 @@ export default function App() {
     }
   }
 
-  const handleCompile = async () => {
+  const handleGenerate = async () => {
     if (!graph) return
     setRunning(true)
     setError(null)
     setCheck(null)
     try {
-      const response = await fetch(`${apiBase}/check`, {
+      const response = await fetch(`${apiBase}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toTopologyDocument(graph)),
@@ -124,7 +125,7 @@ export default function App() {
         setDialogOpen(true)
         return
       }
-      setCheck(parsed as CheckResponse)
+      setCheck(parsed as GeneratedProofResponse)
       setDialogOpen(true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not reach the API.')
@@ -148,7 +149,7 @@ export default function App() {
           {validated ? (
             <>
               <p className="validation-success" role="status">Validated</p>
-              <button ref={compileButtonRef} className="compile-ready" type="button" onClick={() => void handleCompile()} disabled={running || idle}>{running ? 'Checking…' : 'Compile'}</button>
+              <button ref={compileButtonRef} className="compile-ready" type="button" onClick={() => void handleGenerate()} disabled={running || idle}>{running ? 'Generating…' : 'Generate code'}</button>
             </>
           ) : (
             <button type="button" onClick={() => void handleValidate()} disabled={running || idle}>{running ? 'Validating…' : 'Validate'}</button>
