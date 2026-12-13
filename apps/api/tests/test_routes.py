@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -10,6 +12,9 @@ from stormproof.schemas import BoltSpec, EdgeSpec, SpoutSpec, TopologyDocument
 
 class CompileRouteTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.runs_dir = tempfile.TemporaryDirectory()
+        self.previous_runs_dir = os.environ.get("STORMPROOF_RUNS_DIR")
+        os.environ["STORMPROOF_RUNS_DIR"] = self.runs_dir.name
         self.client = TestClient(app)
         self.seed_payload = {
             "spouts": [{"id": "sentences", "interval_ms": 100}],
@@ -19,6 +24,11 @@ class CompileRouteTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.client.close()
+        if self.previous_runs_dir is None:
+            os.environ.pop("STORMPROOF_RUNS_DIR", None)
+        else:
+            os.environ["STORMPROOF_RUNS_DIR"] = self.previous_runs_dir
+        self.runs_dir.cleanup()
 
     def test_seed_topology_returns_instance_without_running_lean(self) -> None:
         document = TopologyDocument(

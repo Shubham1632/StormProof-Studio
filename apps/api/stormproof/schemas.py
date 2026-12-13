@@ -57,6 +57,7 @@ class GenerateResponse(BaseModel):
     proof: str
     lean_source: str
     output: str
+    record_id: int | None = None
 
 
 class CompileResponse(BaseModel):

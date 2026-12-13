@@ -1,8 +1,11 @@
+import asyncio
+
 from fastapi import APIRouter, HTTPException
 
 from stormproof.compiler import CompileError, Issue, compile as compile_topology, validate_topology
 from stormproof.lean_runner import generate_proof, verify
 from stormproof.llm import LLMError
+from stormproof.runs import record_generation
 from stormproof.schemas import (
     CheckResponse,
     CompileResponse,
@@ -44,6 +47,17 @@ def check_topology(document: TopologyDocument) -> CheckResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+async def _record_generation_error(document: TopologyDocument, message: str, http_status: int) -> None:
+    await asyncio.to_thread(
+        record_generation,
+        document,
+        "error",
+        False,
+        message,
+        http_status,
+    )
+
+
 @router.post("/generate", response_model=GenerateResponse)
 async def generate_topology_proof(document: TopologyDocument) -> GenerateResponse:
     issues = validate_topology(document)
@@ -52,6 +66,8 @@ async def generate_topology_proof(document: TopologyDocument) -> GenerateRespons
     try:
         return await generate_proof(document)
     except CompileError as exc:
+        await _record_generation_error(document, str(exc), 422)
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except LLMError as exc:
+        await _record_generation_error(document, str(exc), 503)
         raise HTTPException(status_code=503, detail=str(exc)) from exc

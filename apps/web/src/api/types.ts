@@ -5,4 +5,5 @@ export interface GeneratedProofResponse {
   proof: string
   lean_source: string
   output: string
+  record_id: number | null
 }

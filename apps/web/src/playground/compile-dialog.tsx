@@ -53,6 +53,9 @@ export const CompileDialog = ({ check, error, onClose, onClosed, open }: Compile
         <div className="compile-dialog-body">
           <p className={`check-status check-status-${check.status}`} role="status">{statusTitle[check.status]}</p>
           <p className="check-message">{check.message}</p>
+          {'proof' in check && check.record_id != null ? (
+            <p className="check-message">Saved as run {check.record_id} in var/runs/generations.sql</p>
+          ) : null}
           <h3>{'proof' in check ? 'Generated theorem' : 'Checked file'}</h3>
           <pre>{check.lean_source}</pre>
           {check.output ? (
